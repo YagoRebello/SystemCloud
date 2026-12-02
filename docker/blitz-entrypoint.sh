@@ -64,6 +64,14 @@ else
   echo "Seed ignorado — banco já possui usuários (dados preservados)."
 fi
 
+mkdir -p \
+  storage/framework/cache/data \
+  storage/framework/sessions \
+  storage/framework/views \
+  storage/framework/testing \
+  storage/logs \
+  bootstrap/cache
+
 php artisan storage:link --force >/dev/null 2>&1 || true
 php artisan optimize:clear --ansi >/dev/null 2>&1 || true
 chmod -R ug+rwx storage bootstrap/cache 2>/dev/null || true
