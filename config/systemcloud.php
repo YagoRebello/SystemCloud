@@ -7,4 +7,5 @@ return [
     'name_match_threshold' => 82,
     'geocode_user_agent' => env('GEOCODE_USER_AGENT', 'SystemCloud/1.0 (local dev)'),
     'geocode_delay_microseconds' => (int) env('GEOCODE_DELAY_MICROSECONDS', 1_050_000),
+    'kml_enabled' => (bool) env('KML_ENABLED', false),
 ];

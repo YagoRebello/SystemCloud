@@ -59,7 +59,7 @@ class CustomerGeocodeController extends Controller
     {
         set_time_limit(120);
 
-        $outcome = app(CustomerGeocodeService::class)->geocodeCustomer($customer->load('latestMapPoint'));
+        $outcome = app(CustomerGeocodeService::class)->geocodeCustomer($customer);
 
         if (! $outcome['success']) {
             return back()->withErrors(['geocode' => $outcome['message']]);

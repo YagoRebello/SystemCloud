@@ -19,14 +19,12 @@ class ModulePagesTest extends TestCase
             'customers.index',
             'customers.create',
             'imports.excel.create',
-            'imports.kml.create',
             'map.index',
             'nearby.index',
             'routes.index',
             'visits.index',
             'visits.create',
             'settings.edit',
-            'map-points.index',
             'geocode.batch',
         ];
 

@@ -6,7 +6,6 @@
     <div class="mb-4 flex flex-wrap gap-2">
         <a href="{{ route('customers.create') }}" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white">Novo cliente</a>
         <a href="{{ route('imports.excel.create') }}" class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm">Importar Excel</a>
-        <a href="{{ route('imports.kml.create') }}" class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm">Importar KML</a>
         @if (request()->boolean('without_location'))
             <a href="{{ route('geocode.batch') }}" class="rounded-lg border border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-900">Geocodificar em lote</a>
         @endif

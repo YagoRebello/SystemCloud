@@ -21,13 +21,11 @@
 
     <div class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <a href="{{ route('imports.excel.create') }}" class="rounded-xl bg-slate-900 px-4 py-3 text-sm font-medium text-white">Importar planilha</a>
-        <a href="{{ route('imports.kml.create') }}" class="rounded-xl bg-blue-600 px-4 py-3 text-sm font-medium text-white">Importar KML</a>
         <a href="{{ route('nearby.index') }}" class="rounded-xl bg-white px-4 py-3 text-sm font-medium ring-1 ring-slate-200">Clientes próximos</a>
         <a href="{{ route('routes.index') }}" class="rounded-xl bg-white px-4 py-3 text-sm font-medium ring-1 ring-slate-200">Planejar rota</a>
         <a href="{{ route('customers.create') }}" class="rounded-xl bg-white px-4 py-3 text-sm font-medium ring-1 ring-slate-200">Novo cliente</a>
         <a href="{{ route('map.index') }}" class="rounded-xl bg-white px-4 py-3 text-sm font-medium ring-1 ring-slate-200">Abrir mapa</a>
         <a href="{{ route('visits.create') }}" class="rounded-xl bg-white px-4 py-3 text-sm font-medium ring-1 ring-slate-200">Registrar visita</a>
-        <a href="{{ route('map-points.index') }}" class="rounded-xl bg-white px-4 py-3 text-sm font-medium ring-1 ring-slate-200">Pontos KML importados</a>
         <a href="{{ route('geocode.batch') }}" class="rounded-xl bg-white px-4 py-3 text-sm font-medium ring-1 ring-slate-200">Geocodificar em lote</a>
     </div>
 @endsection

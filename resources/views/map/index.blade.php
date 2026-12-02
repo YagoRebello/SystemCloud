@@ -41,8 +41,7 @@
         @endif
         <p class="mt-2 text-xs text-slate-500">
             {{ $pendingLocation }} cliente(s) sem coordenadas ·
-            <a href="{{ route('geocode.batch') }}" class="text-blue-700">Geocodificar em lote</a> ·
-            <a href="{{ route('imports.kml.create') }}" class="text-blue-700">Importar KML</a>
+            <a href="{{ route('geocode.batch') }}" class="text-blue-700">Geocodificar em lote</a>
         </p>
         <div class="mt-3 flex flex-wrap gap-3 text-xs text-slate-600">
             <span class="font-medium text-slate-700">Legenda (visita):</span>

@@ -3,8 +3,6 @@
 namespace App\Services;
 
 use App\Models\Customer;
-use App\Models\MapPoint;
-use Illuminate\Support\Facades\DB;
 
 class CustomerGeocodeService
 {
@@ -24,18 +22,6 @@ class CustomerGeocodeService
                 'message' => 'Cliente já possui coordenadas.',
                 'latitude' => (float) $customer->latitude,
                 'longitude' => (float) $customer->longitude,
-            ];
-        }
-
-        $coords = $customer->effectiveCoordinates();
-        if ($coords !== null) {
-            $customer->update($coords);
-
-            return [
-                'success' => true,
-                'message' => 'Coordenadas copiadas do ponto KML vinculado.',
-                'latitude' => $coords['latitude'],
-                'longitude' => $coords['longitude'],
             ];
         }
 
@@ -67,19 +53,10 @@ class CustomerGeocodeService
             ];
         }
 
-        DB::transaction(function () use ($customer, $result) {
-            $customer->update([
-                'latitude' => $result['latitude'],
-                'longitude' => $result['longitude'],
-            ]);
-
-            MapPoint::query()
-                ->where('customer_id', $customer->id)
-                ->update([
-                    'latitude' => $result['latitude'],
-                    'longitude' => $result['longitude'],
-                ]);
-        });
+        $customer->update([
+            'latitude' => $result['latitude'],
+            'longitude' => $result['longitude'],
+        ]);
 
         return [
             'success' => true,
