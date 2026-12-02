@@ -9,7 +9,7 @@ if [ ! -f .env ] && [ -n "${APP_KEY:-}" ]; then
   cat > .env <<EOF
 APP_NAME="${APP_NAME:-System Cloud}"
 APP_ENV="${APP_ENV:-production}"
-APP_KEY=${APP_KEY}
+APP_KEY="${APP_KEY}"
 APP_DEBUG="${APP_DEBUG:-false}"
 APP_URL="${APP_URL:-http://127.0.0.1}"
 APP_LOCALE="${APP_LOCALE:-pt_BR}"
