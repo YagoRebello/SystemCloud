@@ -72,8 +72,11 @@
 
             <form method="GET" class="rounded-2xl border border-slate-200 bg-white p-4">
                 <h2 class="text-sm font-semibold text-slate-900">Filtrar clientes</h2>
+                <p class="mt-1 text-xs text-slate-500">Inclui clientes com coordenadas no cadastro ou no ponto KML. Região usa CEP/endereço quando o campo Região está vazio.</p>
                 <div class="mt-3 grid gap-2 sm:grid-cols-2">
+                    <input name="q" value="{{ request('q') }}" placeholder="Endereço, rua ou nome" class="rounded-lg border border-slate-300 px-3 py-2 text-sm sm:col-span-2">
                     <input name="code" value="{{ request('code') }}" placeholder="Código do cliente" class="rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono">
+                    <input name="zip_code" value="{{ request('zip_code') }}" placeholder="CEP (ex. 02912)" class="rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono">
                     <select name="city" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
                         <option value="">Cidade</option>
                         @foreach ($cities as $city)
@@ -94,8 +97,8 @@
                     </select>
                 </div>
                 <label class="mt-2 flex items-center gap-2 text-sm text-slate-700">
-                    <input type="checkbox" name="pending_only" value="1" @checked(request()->boolean('pending_only', true))>
-                    Somente pendentes com coordenadas
+                    <input type="checkbox" name="pending_only" value="1" @checked(request()->boolean('pending_only', false))>
+                    Somente visita pendente
                 </label>
                 <div class="mt-3 flex flex-wrap items-center gap-2">
                     <x-use-my-location :lat-value="$lat ?? null" :lng-value="$lng ?? null" />
@@ -113,13 +116,22 @@
                 <input type="hidden" name="filter_city" value="{{ request('city') }}">
                 <input type="hidden" name="filter_neighborhood" value="{{ request('neighborhood') }}">
                 <input type="hidden" name="filter_region" value="{{ request('region') }}">
-                @if (request()->boolean('pending_only', true))
+                <input type="hidden" name="filter_zip_code" value="{{ request('zip_code') }}">
+                <input type="hidden" name="filter_q" value="{{ request('q') }}">
+                @if (request()->boolean('pending_only', false))
                     <input type="hidden" name="pending_only" value="1">
                 @endif
                 <input type="hidden" name="origin_latitude" value="{{ $lat }}">
                 <input type="hidden" name="origin_longitude" value="{{ $lng }}">
-                <h2 class="text-sm font-semibold text-slate-900">Nova rota</h2>
-                <p class="mt-1 text-xs text-slate-500">Selecione clientes com coordenadas (mapa). Ordem sugerida usa o primeiro cliente selecionado como referência.</p>
+                <div class="mt-1 flex flex-wrap items-center justify-between gap-2">
+                    <h2 class="text-sm font-semibold text-slate-900">Nova rota</h2>
+                    <span class="text-xs text-slate-600">{{ $available->count() }} cliente(s) na lista</span>
+                </div>
+                <p class="mt-1 text-xs text-slate-500">Marque os clientes da região/CEP filtrados. Coordenadas vêm do cadastro ou do KML vinculado.</p>
+                <div class="mt-2 flex gap-2 text-xs">
+                    <button type="button" id="select-all-customers" class="text-blue-700 hover:underline">Marcar todos</button>
+                    <button type="button" id="clear-all-customers" class="text-slate-600 hover:underline">Desmarcar todos</button>
+                </div>
 
                 <select name="order_mode" class="mt-3 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
                     <option value="manual">Ordem manual (como marcado)</option>
@@ -127,10 +139,10 @@
                     <option value="efficient">Vizinho mais próximo (greedy)</option>
                 </select>
 
-                <div class="mt-3 max-h-64 space-y-2 overflow-y-auto rounded-lg border border-slate-100 p-2">
+                <div id="route-customer-list" class="mt-3 max-h-64 space-y-2 overflow-y-auto rounded-lg border border-slate-100 p-2">
                     @forelse ($available as $customer)
                         <label class="flex items-start gap-2 text-sm">
-                            <input type="checkbox" name="customer_ids[]" value="{{ $customer->id }}" class="mt-1">
+                            <input type="checkbox" name="customer_ids[]" value="{{ $customer->id }}" class="route-customer-check mt-1">
                             <span>
                                 @if ($customer->code)
                                     <span class="font-mono text-xs text-slate-500">{{ $customer->code }}</span> ·
@@ -139,13 +151,15 @@
                                 @if (($hasGeo ?? false) && isset($customer->distance_km))
                                     <span class="text-xs font-medium text-sky-800">{{ number_format($customer->distance_km, 1, ',', '.') }} km</span>
                                 @endif
+                                <span class="block text-xs text-slate-500">{{ $customer->fullAddress() ?: '—' }}</span>
                                 <span class="text-xs text-slate-500">
-                                    ({{ collect([$customer->neighborhood, $customer->region, $customer->city])->filter()->join(' · ') ?: '—' }})
+                                    @php $zone = $customer->inferredZone(); @endphp
+                                    ({{ collect([$customer->neighborhood, $zone ?? $customer->region, $customer->city])->filter()->unique()->join(' · ') ?: '—' }})
                                 </span>
                             </span>
                         </label>
                     @empty
-                        <p class="text-sm text-slate-500">Nenhum cliente localizado disponível.</p>
+                        <p class="text-sm text-slate-500">Nenhum cliente com coordenadas para os filtros. Tente outra região/CEP ou use geocodificação em lote.</p>
                     @endforelse
                 </div>
                 @error('customer_ids') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
@@ -183,6 +197,13 @@
         });
 
         if (bounds.length) map.fitBounds(bounds, { padding: [30, 30] });
+
+        document.getElementById('select-all-customers')?.addEventListener('click', () => {
+            document.querySelectorAll('.route-customer-check').forEach(el => { el.checked = true; });
+        });
+        document.getElementById('clear-all-customers')?.addEventListener('click', () => {
+            document.querySelectorAll('.route-customer-check').forEach(el => { el.checked = false; });
+        });
 
         document.getElementById('save-order')?.addEventListener('click', () => {
             const form = document.getElementById('save-order').closest('form');

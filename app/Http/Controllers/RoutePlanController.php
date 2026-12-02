@@ -11,6 +11,8 @@ use App\Services\OsrmRoutingService;
 use App\Services\RouteOrderingService;
 use App\Support\CustomerCode;
 use App\Support\Geo;
+use App\Support\SaoPauloZone;
+use Illuminate\Support\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -33,25 +35,17 @@ class RoutePlanController extends Controller
             ->first();
 
         if ($plan) {
-            $plan->load(['stops.customer']);
+            $plan->load(['stops.customer.latestMapPoint']);
+            foreach ($plan->stops as $stop) {
+                $stop->customer?->applyEffectiveCoordinates();
+            }
         }
-
-        $code = $request->filled('code')
-            ? CustomerCode::normalize($request->string('code')->toString())
-            : null;
 
         $lat = $request->filled('lat') ? (float) $request->input('lat') : null;
         $lng = $request->filled('lng') ? (float) $request->input('lng') : null;
         $hasGeo = $lat !== null && $lng !== null;
 
-        $available = Customer::query()
-            ->located()
-            ->when($request->boolean('pending_only', true), fn ($query) => $query->where('visit_status', VisitStatus::Pending))
-            ->when($request->filled('city'), fn ($query) => $query->where('city', $request->string('city')))
-            ->when($request->filled('neighborhood'), fn ($query) => $query->where('neighborhood', $request->string('neighborhood')))
-            ->when($request->filled('region'), fn ($query) => $query->where('region', $request->string('region')))
-            ->when($code, fn ($query) => $query->where('code', $code))
-            ->get();
+        $available = $this->customersForRouteSelection($request);
 
         if ($hasGeo) {
             $available = $available
@@ -86,7 +80,11 @@ class RoutePlanController extends Controller
             'mapStops' => $mapStops,
             'cities' => Customer::query()->whereNotNull('city')->distinct()->orderBy('city')->pluck('city'),
             'neighborhoods' => Customer::query()->whereNotNull('neighborhood')->distinct()->orderBy('neighborhood')->pluck('neighborhood'),
-            'regions' => Customer::query()->whereNotNull('region')->distinct()->orderBy('region')->pluck('region'),
+            'regions' => collect(SaoPauloZone::standardZones())
+                ->merge(Customer::query()->whereNotNull('region')->distinct()->pluck('region'))
+                ->unique()
+                ->sort()
+                ->values(),
             'lat' => $lat,
             'lng' => $lng,
             'hasGeo' => $hasGeo,
@@ -103,12 +101,26 @@ class RoutePlanController extends Controller
             'filter_city' => ['nullable', 'string', 'max:120'],
             'filter_neighborhood' => ['nullable', 'string', 'max:120'],
             'filter_region' => ['nullable', 'string', 'max:120'],
+            'filter_zip_code' => ['nullable', 'string', 'max:16'],
+            'filter_q' => ['nullable', 'string', 'max:200'],
             'pending_only' => ['sometimes', 'boolean'],
             'origin_latitude' => ['nullable', 'numeric', 'between:-90,90'],
             'origin_longitude' => ['nullable', 'numeric', 'between:-180,180'],
         ]);
 
-        $customers = Customer::query()->whereIn('id', $data['customer_ids'])->get();
+        $customers = Customer::query()
+            ->with('latestMapPoint')
+            ->whereIn('id', $data['customer_ids'])
+            ->get()
+            ->each(fn (Customer $customer) => $customer->applyEffectiveCoordinates())
+            ->filter(fn (Customer $customer) => $customer->hasCoordinates())
+            ->values();
+
+        if ($customers->isEmpty()) {
+            return back()
+                ->withErrors(['customer_ids' => 'Nenhum cliente selecionado possui coordenadas (cadastro ou ponto KML).'])
+                ->withInput();
+        }
         [$lat, $lng] = $this->resolveRouteOrigin(
             $customers,
             $data['order_mode'],
@@ -153,6 +165,8 @@ class RoutePlanController extends Controller
                 'city' => $data['filter_city'] ?? null,
                 'neighborhood' => $data['filter_neighborhood'] ?? null,
                 'region' => $data['filter_region'] ?? null,
+                'zip_code' => $data['filter_zip_code'] ?? null,
+                'q' => $data['filter_q'] ?? null,
                 'pending_only' => $request->boolean('pending_only') ? 1 : null,
                 'lat' => $data['origin_latitude'] ?? null,
                 'lng' => $data['origin_longitude'] ?? null,
@@ -277,9 +291,38 @@ class RoutePlanController extends Controller
     }
 
     /**
-     * @param  \Illuminate\Support\Collection<int, Customer>  $customers
-     * @return array{0: ?float, 1: ?float}
+     * @return Collection<int, Customer>
      */
+    private function customersForRouteSelection(Request $request): Collection
+    {
+        $code = $request->filled('code')
+            ? CustomerCode::normalize($request->string('code')->toString())
+            : null;
+
+        $customers = Customer::query()
+            ->with('latestMapPoint')
+            ->withRouteLocation()
+            ->when($request->boolean('pending_only', false), fn ($query) => $query->where('visit_status', VisitStatus::Pending))
+            ->when($request->filled('city'), fn ($query) => $query->where('city', $request->string('city')))
+            ->when($request->filled('neighborhood'), fn ($query) => $query->where('neighborhood', $request->string('neighborhood')))
+            ->when($request->filled('zip_code'), fn ($query) => $query->zipMatches($request->string('zip_code')->toString()))
+            ->search($request->string('q')->trim()->toString())
+            ->when($code, fn ($query) => $query->where('code', $code))
+            ->orderByRaw('COALESCE(trade_name, legal_name, code)')
+            ->get();
+
+        if ($request->filled('region')) {
+            $zone = $request->string('region')->toString();
+            $customers = $customers->filter(
+                fn (Customer $customer) => SaoPauloZone::customerMatchesZone($customer, $zone)
+            );
+        }
+
+        return $customers
+            ->each(fn (Customer $customer) => $customer->applyEffectiveCoordinates())
+            ->values();
+    }
+
     /**
      * @param  \Illuminate\Support\Collection<int, \App\Models\RouteStop>  $stops
      */

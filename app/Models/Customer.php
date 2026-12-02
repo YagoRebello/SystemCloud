@@ -6,6 +6,7 @@ use App\Enums\CustomerStatus;
 use App\Enums\VisitStatus;
 use App\Support\CustomerCode;
 use App\Support\NavigationLinks;
+use App\Support\SaoPauloZone;
 use Database\Factories\CustomerFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -170,6 +171,82 @@ class Customer extends Model
         return $this->latitude !== null && $this->longitude !== null;
     }
 
+    /**
+     * Coordenadas do cadastro ou do último ponto KML vinculado.
+     *
+     * @return array{latitude: float, longitude: float}|null
+     */
+    public function effectiveCoordinates(): ?array
+    {
+        if ($this->hasCoordinates()) {
+            return [
+                'latitude' => (float) $this->latitude,
+                'longitude' => (float) $this->longitude,
+            ];
+        }
+
+        $point = $this->relationLoaded('latestMapPoint')
+            ? $this->latestMapPoint
+            : $this->mapPoints()
+                ->whereNotNull('latitude')
+                ->whereNotNull('longitude')
+                ->latest()
+                ->first();
+
+        if ($point?->hasCoordinates()) {
+            return [
+                'latitude' => (float) $point->latitude,
+                'longitude' => (float) $point->longitude,
+            ];
+        }
+
+        return null;
+    }
+
+    public function hasRouteLocation(): bool
+    {
+        return $this->effectiveCoordinates() !== null;
+    }
+
+    public function applyEffectiveCoordinates(): void
+    {
+        $coords = $this->effectiveCoordinates();
+        if ($coords === null) {
+            return;
+        }
+
+        $this->latitude = $coords['latitude'];
+        $this->longitude = $coords['longitude'];
+    }
+
+    public function inferredZone(): ?string
+    {
+        return SaoPauloZone::zoneForCustomer($this);
+    }
+
+    public function scopeWithRouteLocation(Builder $query): Builder
+    {
+        return $query->where(function (Builder $inner) {
+            $inner->where(function (Builder $located) {
+                $located->whereNotNull('latitude')->whereNotNull('longitude');
+            })->orWhereHas('mapPoints', function (Builder $points) {
+                $points->whereNotNull('latitude')->whereNotNull('longitude');
+            });
+        });
+    }
+
+    public function scopeZipMatches(Builder $query, string $zipFragment): Builder
+    {
+        $digits = preg_replace('/\D+/', '', $zipFragment);
+        if ($digits === '') {
+            return $query;
+        }
+
+        return $query->where(function (Builder $inner) use ($digits) {
+            $inner->where('zip_code', 'like', '%'.$digits.'%');
+        });
+    }
+
     public function fullAddress(): string
     {
         $parts = array_filter([
@@ -209,7 +286,8 @@ class Customer extends Model
                 ->orWhere('cnpj', 'like', '%'.$term.'%')
                 ->orWhere('address', 'like', '%'.$term.'%')
                 ->orWhere('neighborhood', 'like', '%'.$term.'%')
-                ->orWhere('city', 'like', '%'.$term.'%');
+                ->orWhere('city', 'like', '%'.$term.'%')
+                ->orWhere('zip_code', 'like', '%'.$term.'%');
         });
     }
 
