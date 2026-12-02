@@ -5,6 +5,8 @@
 @section('content')
     <form method="GET" class="mb-4 grid gap-2 rounded-2xl border border-slate-200 bg-white p-4 md:grid-cols-6">
         <input name="code" value="{{ request('code') }}" placeholder="Código do cliente" class="rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono">
+        <input name="q" value="{{ request('q') }}" placeholder="Endereço ou nome" class="rounded-lg border border-slate-300 px-3 py-2 text-sm md:col-span-2">
+        <input name="zip_code" value="{{ request('zip_code') }}" placeholder="CEP" class="rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono">
         <select name="city" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
             <option value="">Cidade</option>
             @foreach ($cities as $city)
@@ -25,7 +27,7 @@
         </select>
         <input name="radius" value="{{ request('radius', $radius) }}" type="number" min="1" max="80" step="1" title="Raio em km" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="Raio (km)">
         <label class="flex items-center gap-2 text-sm text-slate-700">
-            <input type="checkbox" name="pending_only" value="1" @checked(request()->boolean('pending_only', true))>
+            <input type="checkbox" name="pending_only" value="1" @checked(request()->boolean('pending_only', false))>
             Somente pendentes
         </label>
         <div class="flex flex-wrap items-center gap-2 md:col-span-6">
@@ -37,6 +39,27 @@
             @endif
         </div>
     </form>
+
+    @if ($unlocated->isNotEmpty())
+        <div class="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
+            <p class="font-medium">Cliente(s) no cadastro sem coordenadas — aparecem na busca por código/endereço, mas não entram no raio até geocodificar.</p>
+            <ul class="mt-2 divide-y divide-amber-200/80">
+                @foreach ($unlocated as $customer)
+                    <li class="flex flex-wrap items-center justify-between gap-2 py-2">
+                        <div>
+                            <span class="font-mono text-xs">{{ $customer->code }}</span> ·
+                            <a href="{{ route('customers.show', $customer) }}" class="font-medium text-blue-800">{{ $customer->displayName() }}</a>
+                            <div class="text-xs">{{ $customer->fullAddress() }}</div>
+                        </div>
+                        <form method="POST" action="{{ route('customers.geocode', $customer) }}">
+                            @csrf
+                            <button class="rounded-lg bg-amber-800 px-3 py-1 text-xs text-white">Geocodificar agora</button>
+                        </form>
+                    </li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
 
     <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white">
         <table class="min-w-full text-left text-sm">

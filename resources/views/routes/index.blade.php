@@ -139,6 +139,26 @@
                     <option value="efficient">Vizinho mais próximo (greedy)</option>
                 </select>
 
+                @if ($unlocated->isNotEmpty())
+                    <div class="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">
+                        <p class="font-medium">Encontrado no cadastro, mas sem coordenadas no mapa</p>
+                        <ul class="mt-2 space-y-2">
+                            @foreach ($unlocated as $customer)
+                                <li class="flex flex-wrap items-center justify-between gap-2 border-t border-amber-200/80 pt-2 first:border-0 first:pt-0">
+                                    <span>
+                                        <span class="font-mono text-xs">{{ $customer->code }}</span> · {{ $customer->displayName() }}
+                                        <span class="block text-xs text-amber-900">{{ $customer->fullAddress() }}</span>
+                                    </span>
+                                    <form method="POST" action="{{ route('customers.geocode', $customer) }}">
+                                        @csrf
+                                        <button type="submit" class="rounded-lg bg-amber-800 px-3 py-1 text-xs text-white">Geocodificar</button>
+                                    </form>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+
                 <div id="route-customer-list" class="mt-3 max-h-64 space-y-2 overflow-y-auto rounded-lg border border-slate-100 p-2">
                     @forelse ($available as $customer)
                         <label class="flex items-start gap-2 text-sm">

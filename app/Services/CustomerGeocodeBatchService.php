@@ -3,8 +3,6 @@
 namespace App\Services;
 
 use App\Models\Customer;
-use App\Models\MapPoint;
-use Illuminate\Support\Facades\DB;
 
 class CustomerGeocodeBatchService
 {
@@ -33,47 +31,19 @@ class CustomerGeocodeBatchService
 
         $batch = ['success' => 0, 'failed' => 0, 'skipped' => 0];
 
-        /** @var GeocodingService $geocoding */
-        $geocoding = app(GeocodingService::class);
+        $geocoder = app(CustomerGeocodeService::class);
 
         foreach ($customers as $customer) {
-            $candidates = $customer->geocodeQueryCandidates();
-            if ($candidates === []) {
+            $customer->loadMissing('latestMapPoint');
+            $outcome = $geocoder->geocodeCustomer($customer);
+
+            if ($outcome['success']) {
+                $batch['success']++;
+            } elseif (str_contains($outcome['message'], 'sem endereço')) {
                 $batch['skipped']++;
-
-                continue;
-            }
-
-            $context = $customer->geocodeContext();
-            $result = null;
-            foreach ($candidates as $candidate) {
-                $result = $geocoding->geocode($candidate, $context);
-                if ($result !== null) {
-                    break;
-                }
-            }
-
-            if ($result === null) {
+            } else {
                 $batch['failed']++;
-
-                continue;
             }
-
-            DB::transaction(function () use ($customer, $result) {
-                $customer->update([
-                    'latitude' => $result['latitude'],
-                    'longitude' => $result['longitude'],
-                ]);
-
-                MapPoint::query()
-                    ->where('customer_id', $customer->id)
-                    ->update([
-                        'latitude' => $result['latitude'],
-                        'longitude' => $result['longitude'],
-                    ]);
-            });
-
-            $batch['success']++;
         }
 
         $processed = min($total, $offset + $customers->count());

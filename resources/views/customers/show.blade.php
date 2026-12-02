@@ -6,6 +6,12 @@
     <div class="mb-4 flex flex-wrap gap-2">
         <a href="{{ route('customers.edit', $customer) }}" class="rounded-lg bg-slate-900 px-4 py-2 text-sm text-white">Editar</a>
         <a href="{{ route('visits.create', ['customer_id' => $customer->id]) }}" class="rounded-lg bg-blue-600 px-4 py-2 text-sm text-white">Registrar visita</a>
+        @if (! $customer->hasCoordinates())
+            <form method="POST" action="{{ route('customers.geocode', $customer) }}">
+                @csrf
+                <button class="rounded-lg border border-amber-400 bg-amber-50 px-4 py-2 text-sm text-amber-900">Geocodificar endereço</button>
+            </form>
+        @endif
         <form method="POST" action="{{ route('customers.destroy', $customer) }}" onsubmit="return confirm('Excluir este cliente e o histórico vinculado?')">
             @csrf
             @method('DELETE')

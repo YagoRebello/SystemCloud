@@ -7,6 +7,7 @@ use App\Enums\VisitStatus;
 use App\Models\Customer;
 use App\Models\RoutePlan;
 use App\Models\RouteStop;
+use App\Services\NearbyCustomerQuery;
 use App\Services\OsrmRoutingService;
 use App\Services\RouteOrderingService;
 use App\Support\CustomerCode;
@@ -46,6 +47,10 @@ class RoutePlanController extends Controller
         $hasGeo = $lat !== null && $lng !== null;
 
         $available = $this->customersForRouteSelection($request);
+        $unlocated = app(NearbyCustomerQuery::class)
+            ->unlocatedMatches($request)
+            ->reject(fn (Customer $customer) => $available->contains('id', $customer->id))
+            ->values();
 
         if ($hasGeo) {
             $available = $available
@@ -76,6 +81,7 @@ class RoutePlanController extends Controller
         return view('routes.index', [
             'plan' => $plan,
             'available' => $available,
+            'unlocated' => $unlocated,
             'routeError' => session('route_error'),
             'mapStops' => $mapStops,
             'cities' => Customer::query()->whereNotNull('city')->distinct()->orderBy('city')->pluck('city'),

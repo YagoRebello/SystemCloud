@@ -53,6 +53,7 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/geocode/batch', [CustomerGeocodeController::class, 'batch'])->name('geocode.batch');
     Route::post('/geocode/batch', [CustomerGeocodeController::class, 'runBatch'])->name('geocode.batch.run');
+    Route::post('/customers/{customer}/geocode', [CustomerGeocodeController::class, 'geocodeOne'])->name('customers.geocode');
 
     Route::get('/imports/kml', [KmlImportController::class, 'create'])->name('imports.kml.create');
     Route::post('/imports/kml', [KmlImportController::class, 'storeFile'])->name('imports.kml.store');

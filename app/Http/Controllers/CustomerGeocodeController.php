@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\Customer;
 use App\Services\CustomerGeocodeBatchService;
+use App\Services\CustomerGeocodeService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -51,5 +53,18 @@ class CustomerGeocodeController extends Controller
             ...$result,
             'redirect' => $result['done'] ? route('map.index') : null,
         ]);
+    }
+
+    public function geocodeOne(Customer $customer): RedirectResponse
+    {
+        set_time_limit(120);
+
+        $outcome = app(CustomerGeocodeService::class)->geocodeCustomer($customer->load('latestMapPoint'));
+
+        if (! $outcome['success']) {
+            return back()->withErrors(['geocode' => $outcome['message']]);
+        }
+
+        return back()->with('status', $outcome['message'].' ('.$outcome['latitude'].', '.$outcome['longitude'].')');
     }
 }
