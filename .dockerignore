@@ -1,0 +1,17 @@
+/vendor
+/node_modules
+/public/hot
+/.git
+/.idea
+/.vscode
+/.env
+/.env.*
+/storage/logs/
+/storage/framework/
+/storage/app/private/
+/storage/app/imports/
+/storage/app/*.xlsx
+/storage/app/*.kml
+/storage/app/*.xml
+*.md
+!README.md
