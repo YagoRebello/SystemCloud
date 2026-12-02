@@ -3,6 +3,15 @@ set -e
 
 cd /var/www/html
 
+mkdir -p \
+  storage/framework/cache/data \
+  storage/framework/sessions \
+  storage/framework/views \
+  storage/framework/testing \
+  storage/logs \
+  bootstrap/cache
+chmod -R ug+rwx storage bootstrap/cache 2>/dev/null || true
+
 PORT="${PORT:-8080}"
 
 if [ ! -f .env ] && [ -z "${DATABASE_URL:-}" ] && [ -z "${APP_KEY:-}" ]; then
@@ -64,16 +73,7 @@ else
   echo "Seed ignorado — banco já possui usuários (dados preservados)."
 fi
 
-mkdir -p \
-  storage/framework/cache/data \
-  storage/framework/sessions \
-  storage/framework/views \
-  storage/framework/testing \
-  storage/logs \
-  bootstrap/cache
-
 php artisan storage:link --force >/dev/null 2>&1 || true
 php artisan optimize:clear --ansi >/dev/null 2>&1 || true
-chmod -R ug+rwx storage bootstrap/cache 2>/dev/null || true
 
 exec php artisan serve --host=0.0.0.0 --port="$PORT"
