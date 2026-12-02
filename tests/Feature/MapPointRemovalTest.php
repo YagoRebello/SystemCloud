@@ -12,6 +12,12 @@ class MapPointRemovalTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['systemcloud.kml_enabled' => true]);
+    }
+
     public function test_user_can_delete_single_map_point_and_clear_orphan_customer_coords(): void
     {
         $user = User::factory()->create();

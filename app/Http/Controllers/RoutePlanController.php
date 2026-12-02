@@ -7,15 +7,14 @@ use App\Enums\VisitStatus;
 use App\Models\Customer;
 use App\Models\RoutePlan;
 use App\Models\RouteStop;
-use App\Services\NearbyCustomerQuery;
 use App\Services\OsrmRoutingService;
+use App\Services\RouteCustomerQuery;
 use App\Services\RouteOrderingService;
-use App\Support\CustomerCode;
 use App\Support\Geo;
 use App\Support\SaoPauloZone;
-use Illuminate\Support\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\View\View;
 use RuntimeException;
 
@@ -24,6 +23,7 @@ class RoutePlanController extends Controller
     public function __construct(
         private RouteOrderingService $ordering,
         private OsrmRoutingService $osrm,
+        private RouteCustomerQuery $routeCustomers,
     ) {
     }
 
@@ -36,30 +36,36 @@ class RoutePlanController extends Controller
             ->first();
 
         if ($plan) {
-            $plan->load(['stops.customer.latestMapPoint']);
-            foreach ($plan->stops as $stop) {
-                $stop->customer?->applyEffectiveCoordinates();
-            }
+            $plan->load(['stops.customer']);
         }
 
         $lat = $request->filled('lat') ? (float) $request->input('lat') : null;
         $lng = $request->filled('lng') ? (float) $request->input('lng') : null;
         $hasGeo = $lat !== null && $lng !== null;
 
-        $available = $this->customersForRouteSelection($request);
-        $unlocated = app(NearbyCustomerQuery::class)
-            ->unlocatedMatches($request)
-            ->reject(fn (Customer $customer) => $available->contains('id', $customer->id))
-            ->values();
+        $available = $this->routeCustomers->forSelection($request);
 
         if ($hasGeo) {
             $available = $available
                 ->map(function (Customer $customer) use ($lat, $lng) {
-                    $customer->distance_km = Geo::haversineKm($lat, $lng, (float) $customer->latitude, (float) $customer->longitude);
+                    if ($customer->hasCoordinates()) {
+                        $customer->distance_km = Geo::haversineKm(
+                            $lat,
+                            $lng,
+                            (float) $customer->latitude,
+                            (float) $customer->longitude
+                        );
+                    } else {
+                        $customer->distance_km = null;
+                    }
 
                     return $customer;
                 })
-                ->sortBy('distance_km')
+                ->sortBy([
+                    fn (Customer $customer) => $customer->distance_km === null ? 1 : 0,
+                    'distance_km',
+                    fn (Customer $customer) => $customer->displayName(),
+                ])
                 ->values();
         } else {
             $available = $available
@@ -67,23 +73,33 @@ class RoutePlanController extends Controller
                 ->values();
         }
 
-        $mapStops = $plan
-            ? $plan->stops->map(fn ($stop) => [
+        $stopsWithoutGps = 0;
+        $mapStops = collect();
+
+        if ($plan) {
+            foreach ($plan->stops as $stop) {
+                if (! $stop->customer?->hasCoordinates()) {
+                    $stopsWithoutGps++;
+                }
+            }
+
+            $mapStops = $plan->stops->map(fn ($stop) => [
                 'lat' => $stop->customer?->latitude,
                 'lng' => $stop->customer?->longitude,
                 'name' => $stop->customer?->displayName(),
                 'position' => $stop->position,
                 'neighborhood' => $stop->customer?->neighborhood,
                 'suspect' => $this->isSuspectCoordinate($stop->customer, $plan->stops),
-            ])->values()
-            : collect();
+            ])->values();
+        }
 
         return view('routes.index', [
             'plan' => $plan,
             'available' => $available,
-            'unlocated' => $unlocated,
+            'unlocated' => collect(),
             'routeError' => session('route_error'),
             'mapStops' => $mapStops,
+            'stopsWithoutGps' => $stopsWithoutGps,
             'cities' => Customer::query()->whereNotNull('city')->distinct()->orderBy('city')->pluck('city'),
             'neighborhoods' => Customer::query()->whereNotNull('neighborhood')->distinct()->orderBy('neighborhood')->pluck('neighborhood'),
             'regions' => collect(SaoPauloZone::standardZones())
@@ -114,19 +130,22 @@ class RoutePlanController extends Controller
             'origin_longitude' => ['nullable', 'numeric', 'between:-180,180'],
         ]);
 
+        $selectionOrder = [];
+        foreach (array_map('intval', $data['customer_ids']) as $index => $id) {
+            $selectionOrder[$id] = $index;
+        }
+
         $customers = Customer::query()
-            ->with('latestMapPoint')
             ->whereIn('id', $data['customer_ids'])
             ->get()
-            ->each(fn (Customer $customer) => $customer->applyEffectiveCoordinates())
-            ->filter(fn (Customer $customer) => $customer->hasCoordinates())
             ->values();
 
         if ($customers->isEmpty()) {
             return back()
-                ->withErrors(['customer_ids' => 'Nenhum cliente selecionado possui coordenadas (cadastro ou ponto KML).'])
+                ->withErrors(['customer_ids' => 'Nenhum cliente selecionado.'])
                 ->withInput();
         }
+
         [$lat, $lng] = $this->resolveRouteOrigin(
             $customers,
             $data['order_mode'],
@@ -135,9 +154,13 @@ class RoutePlanController extends Controller
         );
 
         $ordered = match ($data['order_mode']) {
-            'proximity' => $this->ordering->byProximity($customers, $lat, $lng),
-            'efficient' => $this->ordering->nearestNeighbor($customers, $lat, $lng),
-            default => $customers->sortBy(fn (Customer $customer) => array_search($customer->id, array_map('intval', $data['customer_ids']))),
+            'proximity' => $lat !== null && $lng !== null
+                ? $this->ordering->byProximity($customers, $lat, $lng, $selectionOrder)
+                : $this->ordering->manual($customers, array_map('intval', $data['customer_ids'])),
+            'efficient' => $lat !== null && $lng !== null
+                ? $this->ordering->nearestNeighbor($customers, $lat, $lng, $selectionOrder)
+                : $this->ordering->manual($customers, array_map('intval', $data['customer_ids'])),
+            default => $this->ordering->manual($customers, array_map('intval', $data['customer_ids'])),
         };
 
         RoutePlan::query()
@@ -165,6 +188,11 @@ class RoutePlanController extends Controller
 
         $this->refreshGeometry($plan);
 
+        $withoutGps = $ordered->filter(fn (Customer $c) => ! $c->hasCoordinates())->count();
+        $status = $withoutGps > 0
+            ? "Rota planejada. {$withoutGps} parada(s) sem GPS — traçado no mapa só entre paradas geocodificadas."
+            : 'Rota planejada.';
+
         return redirect()
             ->route('routes.index', array_filter([
                 'code' => $data['filter_code'] ?? null,
@@ -177,7 +205,7 @@ class RoutePlanController extends Controller
                 'lat' => $data['origin_latitude'] ?? null,
                 'lng' => $data['origin_longitude'] ?? null,
             ]))
-            ->with('status', 'Rota planejada.');
+            ->with('status', $status);
     }
 
     public function updateSequence(Request $request, RoutePlan $route): RedirectResponse
@@ -297,40 +325,7 @@ class RoutePlanController extends Controller
     }
 
     /**
-     * @return Collection<int, Customer>
-     */
-    private function customersForRouteSelection(Request $request): Collection
-    {
-        $code = $request->filled('code')
-            ? CustomerCode::normalize($request->string('code')->toString())
-            : null;
-
-        $customers = Customer::query()
-            ->with('latestMapPoint')
-            ->withRouteLocation()
-            ->when($request->boolean('pending_only', false), fn ($query) => $query->where('visit_status', VisitStatus::Pending))
-            ->when($request->filled('city'), fn ($query) => $query->where('city', $request->string('city')))
-            ->when($request->filled('neighborhood'), fn ($query) => $query->where('neighborhood', $request->string('neighborhood')))
-            ->when($request->filled('zip_code'), fn ($query) => $query->zipMatches($request->string('zip_code')->toString()))
-            ->search($request->string('q')->trim()->toString())
-            ->when($code, fn ($query) => $query->where('code', $code))
-            ->orderByRaw('COALESCE(trade_name, legal_name, code)')
-            ->get();
-
-        if ($request->filled('region')) {
-            $zone = $request->string('region')->toString();
-            $customers = $customers->filter(
-                fn (Customer $customer) => SaoPauloZone::customerMatchesZone($customer, $zone)
-            );
-        }
-
-        return $customers
-            ->each(fn (Customer $customer) => $customer->applyEffectiveCoordinates())
-            ->values();
-    }
-
-    /**
-     * @param  \Illuminate\Support\Collection<int, \App\Models\RouteStop>  $stops
+     * @param  Collection<int, \App\Models\RouteStop>  $stops
      */
     private function isSuspectCoordinate(?Customer $customer, $stops): bool
     {
@@ -362,10 +357,10 @@ class RoutePlanController extends Controller
     }
 
     /**
-     * @param  \Illuminate\Support\Collection<int, Customer>  $customers
+     * @param  Collection<int, Customer>  $customers
      * @return array{0: ?float, 1: ?float}
      */
-    private function resolveRouteOrigin($customers, string $orderMode, ?float $originLat = null, ?float $originLng = null): array
+    private function resolveRouteOrigin(Collection $customers, string $orderMode, ?float $originLat = null, ?float $originLng = null): array
     {
         if ($originLat !== null && $originLng !== null) {
             return [$originLat, $originLng];
