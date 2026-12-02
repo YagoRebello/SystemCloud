@@ -8,7 +8,7 @@ use Illuminate\Console\Command;
 class ImportKmlCommand extends Command
 {
     protected $signature = 'kml:import
-        {path : Caminho absoluto do arquivo .kml}
+        {path? : Caminho absoluto do arquivo .kml (omitir ao usar --resume)}
         {--filename= : Nome salvo em source_filename (padrão: basename do path)}
         {--resume= : UUID de importação pendente para continuar}
         {--batch=20 : Tamanho do lote}';
@@ -33,6 +33,11 @@ class ImportKmlCommand extends Command
             $this->info("Retomando importação {$importId} ({$processed}/{$total}).");
         } else {
             $path = $this->argument('path');
+            if (! is_string($path) || $path === '') {
+                $this->error('Informe o caminho do KML ou use --resume=UUID.');
+
+                return self::FAILURE;
+            }
             $filename = (string) ($this->option('filename') ?: basename($path));
 
             try {
