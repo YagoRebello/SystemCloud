@@ -5,22 +5,7 @@ cd /var/www/html
 
 PORT="${PORT:-8080}"
 
-if [ ! -f .env ] && [ -n "${APP_KEY:-}" ]; then
-  cat > .env <<EOF
-APP_NAME="${APP_NAME:-System Cloud}"
-APP_ENV="${APP_ENV:-production}"
-APP_KEY="${APP_KEY}"
-APP_DEBUG="${APP_DEBUG:-false}"
-APP_URL="${APP_URL:-http://127.0.0.1}"
-APP_LOCALE="${APP_LOCALE:-pt_BR}"
-APP_FALLBACK_LOCALE="${APP_FALLBACK_LOCALE:-pt_BR}"
-LOG_CHANNEL=stack
-LOG_LEVEL="${LOG_LEVEL:-warning}"
-DB_CONNECTION="${DB_CONNECTION:-mysql}"
-EOF
-fi
-
-if [ ! -f .env ]; then
+if [ ! -f .env ] && [ -z "${DATABASE_URL:-}" ] && [ -z "${APP_KEY:-}" ]; then
   cp .env.example .env
   if [ -n "${APP_KEY:-}" ]; then
     sed -i "s/^APP_KEY=.*/APP_KEY=${APP_KEY}/" .env
