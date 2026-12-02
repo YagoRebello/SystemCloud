@@ -48,6 +48,7 @@ class MapController extends Controller
                 'url' => route('customers.show', $customer),
                 'waze' => $customer->wazeUrl(),
                 'google' => $customer->googleMapsUrl(),
+                'marker_color' => $customer->visit_status->markerColor(),
             ]);
 
         return response()->json(['customers' => $customers]);

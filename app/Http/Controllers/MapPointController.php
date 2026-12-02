@@ -4,12 +4,17 @@ namespace App\Http\Controllers;
 
 use App\Models\Customer;
 use App\Models\MapPoint;
+use App\Services\MapPointRemovalService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class MapPointController extends Controller
 {
+    public function __construct(
+        private MapPointRemovalService $removal,
+    ) {
+    }
     public function index(Request $request): View
     {
         $search = $request->string('q')->trim()->toString();
@@ -78,5 +83,28 @@ class MapPointController extends Controller
         }
 
         return back()->with('status', 'Vínculo atualizado.');
+    }
+
+    public function destroy(MapPoint $mapPoint): RedirectResponse
+    {
+        $this->removal->removePoint($mapPoint);
+
+        return back()->with('status', 'Ponto KML removido.');
+    }
+
+    public function destroyBySource(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'source' => ['required', 'string', 'max:255'],
+        ]);
+
+        $count = $this->removal->removeBySourceFilename($data['source']);
+        if ($count === 0) {
+            return back()->withErrors(['source' => 'Nenhum ponto encontrado para este arquivo.']);
+        }
+
+        return redirect()
+            ->route('map-points.index')
+            ->with('status', "Removidos {$count} ponto(s) do arquivo KML.");
     }
 }

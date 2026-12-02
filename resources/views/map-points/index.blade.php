@@ -14,6 +14,16 @@
         <strong>{{ number_format($totals['unlinked'], 0, ',', '.') }}</strong> sem vínculo
     </p>
 
+    @if (request('source'))
+        <form method="POST" action="{{ route('map-points.destroy-by-source') }}" class="mb-4 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900" onsubmit="return confirm('Remover TODOS os pontos do arquivo {{ request('source') }}? Clientes vinculados podem perder coordenadas no mapa.')">
+            @csrf
+            @method('DELETE')
+            <input type="hidden" name="source" value="{{ request('source') }}">
+            <p class="mb-2">Filtrando por <strong>{{ request('source') }}</strong> — remover toda esta importação KML do banco.</p>
+            <button type="submit" class="rounded-lg bg-rose-700 px-3 py-2 text-xs font-medium text-white">Remover pontos deste KML</button>
+        </form>
+    @endif
+
     <form method="GET" class="mb-4 grid gap-2 rounded-2xl border border-slate-200 bg-white p-4 md:grid-cols-5">
         <input name="q" value="{{ request('q') }}" placeholder="Buscar nome ou pasta" class="rounded-lg border border-slate-300 px-3 py-2 text-sm md:col-span-2">
         <select name="source" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
@@ -41,6 +51,7 @@
                     <th class="px-4 py-3">Arquivo / pasta</th>
                     <th class="px-4 py-3">Coordenadas</th>
                     <th class="px-4 py-3">Cliente</th>
+                    <th class="px-4 py-3 w-24"></th>
                 </tr>
             </thead>
             <tbody>
@@ -83,9 +94,16 @@
                                 </form>
                             @endif
                         </td>
+                        <td class="px-4 py-3 align-top">
+                            <form method="POST" action="{{ route('map-points.destroy', $point) }}" onsubmit="return confirm('Remover este ponto KML?')">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="text-xs text-rose-700 hover:underline">Remover</button>
+                            </form>
+                        </td>
                     </tr>
                 @empty
-                    <tr><td colspan="4" class="px-4 py-8 text-center text-slate-500">Nenhum ponto encontrado.</td></tr>
+                    <tr><td colspan="5" class="px-4 py-8 text-center text-slate-500">Nenhum ponto encontrado.</td></tr>
                 @endforelse
             </tbody>
         </table>

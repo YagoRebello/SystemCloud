@@ -31,4 +31,15 @@ enum VisitStatus: string
             self::ReturnLater => 'sky',
         };
     }
+
+    public function markerColor(): string
+    {
+        return match ($this) {
+            self::Pending => '#f59e0b',
+            self::Visited => '#10b981',
+            self::NotVisited => '#64748b',
+            self::Closed => '#f43f5e',
+            self::ReturnLater => '#0ea5e9',
+        };
+    }
 }

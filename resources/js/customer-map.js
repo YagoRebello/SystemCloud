@@ -13,6 +13,8 @@ L.Icon.Default.mergeOptions({
 
 const tileErrors = new Set();
 
+const DEFAULT_MARKER = '#2563eb';
+
 function tileLayerWithFallback(map) {
     const layers = [
         {
@@ -53,6 +55,51 @@ function tileLayerWithFallback(map) {
     attach();
 }
 
+function escapeHtml(value) {
+    return String(value ?? '')
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;');
+}
+
+function markerForCustomer(customer) {
+    const color = customer.marker_color || DEFAULT_MARKER;
+
+    return L.circleMarker([customer.latitude, customer.longitude], {
+        radius: 7,
+        fillColor: color,
+        color: '#1e293b',
+        weight: 1,
+        opacity: 0.9,
+        fillOpacity: 0.85,
+    });
+}
+
+function popupHtml(customer) {
+    const nav = [];
+    if (customer.url) {
+        nav.push(`<a href="${escapeHtml(customer.url)}">Ver cliente</a>`);
+    }
+    if (customer.waze) {
+        nav.push(`<a href="${escapeHtml(customer.waze)}" target="_blank" rel="noopener">Waze</a>`);
+    }
+    if (customer.google) {
+        nav.push(`<a href="${escapeHtml(customer.google)}" target="_blank" rel="noopener">Google Maps</a>`);
+    }
+
+    return `
+        <div class="text-sm">
+            <strong>${escapeHtml(customer.name)}</strong>
+            ${customer.code ? `<div class="text-xs text-slate-500">Cód. ${escapeHtml(customer.code)}</div>` : ''}
+            <div class="mt-1 text-slate-600">${escapeHtml(customer.address ?? '')}</div>
+            ${customer.neighborhood || customer.city ? `<div class="text-xs text-slate-500">${escapeHtml([customer.neighborhood, customer.city].filter(Boolean).join(' · '))}</div>` : ''}
+            ${customer.visit_status_label ? `<div class="mt-1 text-xs font-medium">Visita: ${escapeHtml(customer.visit_status_label)}</div>` : ''}
+            ${nav.length ? `<div class="mt-2 flex flex-wrap gap-2 text-xs">${nav.join(' · ')}</div>` : ''}
+        </div>
+    `;
+}
+
 export function mountCustomerMap({ mapId, statusId, endpoint, locatedTotal, filtersActive }) {
     const container = document.getElementById(mapId);
     const statusEl = document.getElementById(statusId);
@@ -81,9 +128,7 @@ export function mountCustomerMap({ mapId, statusId, endpoint, locatedTotal, filt
             const bounds = [];
 
             customers.forEach((customer) => {
-                const marker = L.marker([customer.latitude, customer.longitude]).bindPopup(
-                    `<strong>${customer.name}</strong><br>${customer.address ?? ''}<br><a href="${customer.url}">Ver cliente</a>`,
-                );
+                const marker = markerForCustomer(customer).bindPopup(popupHtml(customer), { maxWidth: 280 });
                 layerGroup.addLayer(marker);
                 bounds.push([customer.latitude, customer.longitude]);
             });
@@ -94,8 +139,8 @@ export function mountCustomerMap({ mapId, statusId, endpoint, locatedTotal, filt
                     : `Nenhum cliente com os filtros atuais. Há ${locatedTotal} com coordenadas no total — use "Limpar filtros".`;
             } else {
                 statusEl.textContent = customers.length
-                    ? `${customers.length} cliente(s) no mapa.`
-                    : 'Nenhum cliente com coordenadas ainda. Importe um KML ou aguarde a geocodificação.';
+                    ? `${customers.length} cliente(s) no mapa — cores por status da visita (veja a legenda).`
+                    : 'Nenhum cliente com coordenadas ainda. Importe um KML ou use a geocodificação em lote.';
             }
 
             if (bounds.length === 1) {

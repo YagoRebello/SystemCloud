@@ -27,6 +27,7 @@ class ModulePagesTest extends TestCase
             'visits.create',
             'settings.edit',
             'map-points.index',
+            'geocode.batch',
         ];
 
         foreach ($routes as $name) {

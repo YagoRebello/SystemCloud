@@ -28,5 +28,6 @@
         <a href="{{ route('map.index') }}" class="rounded-xl bg-white px-4 py-3 text-sm font-medium ring-1 ring-slate-200">Abrir mapa</a>
         <a href="{{ route('visits.create') }}" class="rounded-xl bg-white px-4 py-3 text-sm font-medium ring-1 ring-slate-200">Registrar visita</a>
         <a href="{{ route('map-points.index') }}" class="rounded-xl bg-white px-4 py-3 text-sm font-medium ring-1 ring-slate-200">Pontos KML importados</a>
+        <a href="{{ route('geocode.batch') }}" class="rounded-xl bg-white px-4 py-3 text-sm font-medium ring-1 ring-slate-200">Geocodificar em lote</a>
     </div>
 @endsection

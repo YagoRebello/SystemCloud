@@ -39,7 +39,20 @@
         @if ($filtersActive)
             <p class="mt-2 text-xs text-amber-800">Filtros ativos — o mapa mostra só o subconjunto selecionado. No total existem <strong>{{ $locatedTotal }}</strong> clientes com coordenadas.</p>
         @endif
-        <p class="mt-2 text-xs text-slate-500">{{ $pendingLocation }} cliente(s) sem coordenadas (cadastro Excel sem ponto no KML ou geocodificação falhou) · <a href="{{ route('imports.kml.create') }}" class="text-blue-700">Importar KML</a></p>
+        <p class="mt-2 text-xs text-slate-500">
+            {{ $pendingLocation }} cliente(s) sem coordenadas ·
+            <a href="{{ route('geocode.batch') }}" class="text-blue-700">Geocodificar em lote</a> ·
+            <a href="{{ route('imports.kml.create') }}" class="text-blue-700">Importar KML</a>
+        </p>
+        <div class="mt-3 flex flex-wrap gap-3 text-xs text-slate-600">
+            <span class="font-medium text-slate-700">Legenda (visita):</span>
+            @foreach ($visitStatuses as $status)
+                <span class="inline-flex items-center gap-1">
+                    <span class="inline-block h-3 w-3 rounded-full border border-slate-700" style="background: {{ $status->markerColor() }}"></span>
+                    {{ $status->label() }}
+                </span>
+            @endforeach
+        </div>
     </div>
 
     @php

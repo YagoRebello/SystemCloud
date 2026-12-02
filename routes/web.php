@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CustomerController;
+use App\Http\Controllers\CustomerGeocodeController;
 use App\Http\Controllers\CustomerImportController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\KmlImportController;
@@ -47,6 +48,11 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/map-points', [MapPointController::class, 'index'])->name('map-points.index');
     Route::patch('/map-points/{mapPoint}', [MapPointController::class, 'update'])->name('map-points.update');
+    Route::delete('/map-points/{mapPoint}', [MapPointController::class, 'destroy'])->name('map-points.destroy');
+    Route::delete('/map-points', [MapPointController::class, 'destroyBySource'])->name('map-points.destroy-by-source');
+
+    Route::get('/geocode/batch', [CustomerGeocodeController::class, 'batch'])->name('geocode.batch');
+    Route::post('/geocode/batch', [CustomerGeocodeController::class, 'runBatch'])->name('geocode.batch.run');
 
     Route::get('/imports/kml', [KmlImportController::class, 'create'])->name('imports.kml.create');
     Route::post('/imports/kml', [KmlImportController::class, 'storeFile'])->name('imports.kml.store');
