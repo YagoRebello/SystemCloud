@@ -74,23 +74,15 @@ class RoutePlanController extends Controller
         }
 
         $stopsWithoutGps = 0;
-        $mapStops = collect();
+        $suspectByPosition = [];
 
         if ($plan) {
             foreach ($plan->stops as $stop) {
                 if (! $stop->customer?->hasCoordinates()) {
                     $stopsWithoutGps++;
                 }
+                $suspectByPosition[$stop->position] = $this->isSuspectCoordinate($stop->customer, $plan->stops);
             }
-
-            $mapStops = $plan->stops->map(fn ($stop) => [
-                'lat' => $stop->customer?->latitude,
-                'lng' => $stop->customer?->longitude,
-                'name' => $stop->customer?->displayName(),
-                'position' => $stop->position,
-                'neighborhood' => $stop->customer?->neighborhood,
-                'suspect' => $this->isSuspectCoordinate($stop->customer, $plan->stops),
-            ])->values();
         }
 
         return view('routes.index', [
@@ -98,7 +90,7 @@ class RoutePlanController extends Controller
             'available' => $available,
             'unlocated' => collect(),
             'routeError' => session('route_error'),
-            'mapStops' => $mapStops,
+            'suspectByPosition' => $suspectByPosition,
             'stopsWithoutGps' => $stopsWithoutGps,
             'cities' => Customer::query()->whereNotNull('city')->distinct()->orderBy('city')->pluck('city'),
             'neighborhoods' => Customer::query()->whereNotNull('neighborhood')->distinct()->orderBy('neighborhood')->pluck('neighborhood'),
