@@ -80,6 +80,7 @@ else
 fi
 
 php artisan storage:link --force >/dev/null 2>&1 || true
+php artisan view:clear --ansi >/dev/null 2>&1 || true
 chmod -R ug+rwx storage bootstrap/cache 2>/dev/null || true
 
 exec php artisan serve --host=0.0.0.0 --port="$PORT"
