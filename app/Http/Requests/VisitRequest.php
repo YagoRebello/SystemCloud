@@ -27,7 +27,7 @@ class VisitRequest extends FormRequest
         $this->merge(['customer' => $customer]);
 
         if ($this->filled('visited_at')) {
-            $timezone = $this->string('client_timezone')->toString() ?: config('app.timezone', 'UTC');
+            $timezone = $this->string('client_timezone')->toString() ?: 'America/Sao_Paulo';
 
             try {
                 $local = Carbon::parse($this->input('visited_at'), $timezone);

@@ -1,6 +1,11 @@
 @php
     use App\Support\VisitCustomerFields;
     use App\Support\VisitMarketShares;
+    use App\Support\VisitReportRow;
+
+    $defaultVisitedAt = $visit?->visited_at
+        ? $visit->visited_at->timezone(VisitReportRow::REPORT_TIMEZONE)->format('Y-m-d\TH:i')
+        : '';
 
     $visit = $visit ?? null;
     $customerValues = old('customer', $prefillCustomer ? VisitCustomerFields::toFormArray($prefillCustomer) : []);
@@ -92,7 +97,7 @@
                 <input
                     type="datetime-local"
                     name="visited_at"
-                    value="{{ old('visited_at') }}"
+                    value="{{ old('visited_at', $defaultVisitedAt) }}"
                     @if ($visit?->visited_at) data-utc-iso="{{ $visit->visited_at->toIso8601String() }}" @endif
                     data-visited-at-input
                     required

@@ -243,6 +243,118 @@ class VisitFormAndExportTest extends TestCase
             ->assertSee('Cliente Beta', false);
     }
 
+    public function test_update_redirects_to_list_page_containing_visit(): void
+    {
+        $user = User::factory()->create();
+        $customer = Customer::factory()->create([
+            'code' => 'PAGE-VISIT',
+            'legal_name' => 'Empresa Paginação',
+            'trade_name' => 'Empresa Paginação',
+        ]);
+
+        for ($i = 0; $i < 24; $i++) {
+            Visit::query()->create([
+                'customer_id' => $customer->id,
+                'user_id' => $user->id,
+                'visited_at' => now()->subMinutes($i + 1),
+                'status' => VisitStatus::Visited,
+            ]);
+        }
+
+        $oldest = Visit::query()->create([
+            'customer_id' => $customer->id,
+            'user_id' => $user->id,
+            'visited_at' => now()->subYear(),
+            'status' => VisitStatus::Visited,
+            'notes' => 'Visita antiga marcador',
+        ]);
+
+        $payload = [
+            'customer_id' => $customer->id,
+            'visited_at' => '2025-01-10T09:00',
+            'client_timezone' => 'America/Sao_Paulo',
+            'status' => VisitStatus::Visited->value,
+            'notes' => 'Visita antiga marcador',
+            'customer' => [
+                'code' => 'PAGE-VISIT',
+                'legal_name' => $customer->legal_name,
+                'trade_name' => $customer->trade_name,
+            ],
+        ];
+
+        $response = $this->actingAs($user)
+            ->patch(route('visits.update', $oldest), $payload)
+            ->assertRedirect();
+
+        $location = (string) $response->headers->get('Location');
+        $this->assertStringContainsString('page=2', $location);
+
+        $this->actingAs($user)
+            ->get($location)
+            ->assertOk()
+            ->assertSee('Visita antiga marcador', false);
+    }
+
+    public function test_update_defaults_timezone_to_sao_paulo_when_missing(): void
+    {
+        $user = User::factory()->create();
+        $customer = Customer::factory()->create(['code' => 'TZ-001', 'legal_name' => 'TZ Co', 'trade_name' => 'TZ Co']);
+
+        $visit = Visit::query()->create([
+            'customer_id' => $customer->id,
+            'user_id' => $user->id,
+            'visited_at' => now(),
+            'status' => VisitStatus::Visited,
+        ]);
+
+        $payload = [
+            'customer_id' => $customer->id,
+            'visited_at' => '2026-06-15T14:00',
+            'status' => VisitStatus::Visited->value,
+            'customer' => [
+                'code' => 'TZ-001',
+                'legal_name' => $customer->legal_name,
+                'trade_name' => $customer->trade_name,
+            ],
+        ];
+
+        $this->actingAs($user)
+            ->patch(route('visits.update', $visit), $payload)
+            ->assertRedirect();
+
+        $expected = Carbon::parse('2026-06-15 14:00', 'America/Sao_Paulo')->utc();
+        $visit->refresh();
+        $this->assertTrue($visit->visited_at->equalTo($expected));
+    }
+
+    public function test_index_filters_visit_date_in_sao_paulo_timezone(): void
+    {
+        $user = User::factory()->create();
+        $customer = Customer::factory()->create([
+            'code' => 'NOITE-SP',
+            'trade_name' => 'Cliente Noite SP',
+        ]);
+
+        $visitedAt = Carbon::parse('2026-06-15 23:30', 'America/Sao_Paulo')->utc();
+
+        Visit::query()->create([
+            'customer_id' => $customer->id,
+            'user_id' => $user->id,
+            'visited_at' => $visitedAt,
+            'status' => VisitStatus::Visited,
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('visits.index', ['from' => '2026-06-15', 'to' => '2026-06-15']))
+            ->assertOk()
+            ->assertSee('Cliente Noite SP', false);
+
+        $this->actingAs($user)
+            ->get(route('visits.index', ['from' => '2026-06-16', 'to' => '2026-06-16']))
+            ->assertOk()
+            ->assertDontSee('Cliente Noite SP', false);
+    }
+
     public function test_index_lists_customer_code(): void
     {
         $user = User::factory()->create();

@@ -8,7 +8,9 @@ use App\Models\Visit;
 use App\Services\VisitWeeklyReportExport;
 use App\Support\VisitCustomerFields;
 use App\Support\VisitMarketShares;
+use App\Support\VisitReportRow;
 use App\Support\VisitWeekRange;
+use Illuminate\Database\Eloquent\Builder;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -20,28 +22,17 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class VisitController extends Controller
 {
+    private const INDEX_PER_PAGE = 20;
+
     public function __construct(private VisitWeeklyReportExport $weeklyExport)
     {
     }
 
     public function index(Request $request): View
     {
-        $visits = Visit::query()
-            ->with('customer')
-            ->when($request->filled('status'), fn ($query) => $query->where('status', $request->string('status')))
-            ->when($request->filled('from'), fn ($query) => $query->whereDate('visited_at', '>=', $request->date('from')))
-            ->when($request->filled('to'), fn ($query) => $query->whereDate('visited_at', '<=', $request->date('to')))
-            ->when($request->filled('customer_id'), fn ($query) => $query->where('customer_id', $request->integer('customer_id')))
-            ->when($request->filled('customer_code'), function ($query) use ($request) {
-                $term = trim($request->string('customer_code')->toString());
-                if ($term === '') {
-                    return;
-                }
-                $like = '%'.$term.'%';
-                $query->whereHas('customer', fn ($q) => $q->where('code', 'like', $like));
-            })
-            ->latest('visited_at')
-            ->paginate(20)
+        $filters = $this->visitIndexFiltersFromQuery($request->query());
+        $visits = $this->visitIndexQuery($filters)
+            ->paginate(self::INDEX_PER_PAGE)
             ->withQueryString();
 
         [$weekFrom, $weekTo] = VisitWeekRange::currentWeekInSaoPaulo();
@@ -74,13 +65,15 @@ class VisitController extends Controller
     {
         $customer = Customer::query()->findOrFail($request->integer('customer_id'));
 
-        DB::transaction(function () use ($request, $customer) {
+        $visit = null;
+
+        DB::transaction(function () use ($request, $customer, &$visit) {
             $customer->update(array_merge(
                 $request->customerAttributes(),
                 ['visit_status' => $request->enum('status', \App\Enums\VisitStatus::class)],
             ));
 
-            Visit::query()->create([
+            $visit = Visit::query()->create([
                 'customer_id' => $customer->id,
                 'user_id' => $request->user()->id,
                 'visited_at' => $request->date('visited_at'),
@@ -99,10 +92,10 @@ class VisitController extends Controller
             ]);
         });
 
-        return redirect()->route('visits.index')->with('status', 'Visita registrada.');
+        return $this->redirectToVisitsIndexAfterChange($request, $visit, 'Visita registrada.');
     }
 
-    public function edit(Visit $visit): View
+    public function edit(Request $request, Visit $visit): View
     {
         return view('visits.edit', [
             'visit' => $visit->load('customer'),
@@ -110,6 +103,7 @@ class VisitController extends Controller
             'selectedCustomerId' => $visit->customer_id,
             'prefillCustomer' => $visit->customer,
             'selectedStatus' => $visit->status->value,
+            'listFilters' => $this->visitIndexFiltersFromQuery($request->query()),
         ]);
     }
 
@@ -143,7 +137,9 @@ class VisitController extends Controller
             ]);
         });
 
-        return redirect()->route('visits.index')->with('status', 'Visita atualizada.');
+        $visit->refresh();
+
+        return $this->redirectToVisitsIndexAfterChange($request, $visit, 'Visita atualizada.');
     }
 
     public function destroy(Request $request, Visit $visit): RedirectResponse
@@ -152,7 +148,7 @@ class VisitController extends Controller
 
         $visit->delete();
 
-        return redirect()->route('visits.index')->with('status', 'Visita excluída.');
+        return $this->redirectToVisitsIndexAfterChange($request, null, 'Visita excluída.');
     }
 
     public function searchCustomers(Request $request): JsonResponse
@@ -262,13 +258,95 @@ class VisitController extends Controller
      */
     private function parseExportDateRange(array $data): array
     {
-        $from = Carbon::parse($data['from'], 'America/Sao_Paulo')->startOfDay();
-        $to = Carbon::parse($data['to'], 'America/Sao_Paulo')->endOfDay();
+        $from = Carbon::parse($data['from'], VisitReportRow::REPORT_TIMEZONE)->startOfDay();
+        $to = Carbon::parse($data['to'], VisitReportRow::REPORT_TIMEZONE)->endOfDay();
 
         if ($from->diffInDays($to) > 31) {
             abort(422, 'O período máximo para exportação é de 31 dias.');
         }
 
         return [$from, $to];
+    }
+
+    /**
+     * @param  array<string, mixed>  $input
+     * @return array<string, mixed>
+     */
+    private function visitIndexFiltersFromQuery(array $input): array
+    {
+        $allowed = ['status', 'from', 'to', 'customer_code', 'customer_id', 'page'];
+        $filters = [];
+
+        foreach ($allowed as $key) {
+            $value = $input[$key] ?? null;
+            if ($value === null || $value === '') {
+                continue;
+            }
+
+            if ($key === 'page') {
+                $filters[$key] = max(1, (int) $value);
+
+                continue;
+            }
+
+            if ($key === 'customer_id') {
+                $filters[$key] = (int) $value;
+
+                continue;
+            }
+
+            $filters[$key] = is_string($value) ? trim($value) : $value;
+        }
+
+        return $filters;
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     */
+    private function visitIndexQuery(array $filters): Builder
+    {
+        $query = Visit::query()->with('customer');
+
+        if (filled($filters['status'] ?? null)) {
+            $query->where('status', $filters['status']);
+        }
+
+        $tz = VisitReportRow::REPORT_TIMEZONE;
+
+        if (filled($filters['from'] ?? null)) {
+            $from = Carbon::parse((string) $filters['from'], $tz)->startOfDay()->utc();
+            $query->where('visited_at', '>=', $from);
+        }
+
+        if (filled($filters['to'] ?? null)) {
+            $to = Carbon::parse((string) $filters['to'], $tz)->endOfDay()->utc();
+            $query->where('visited_at', '<=', $to);
+        }
+
+        if (filled($filters['customer_id'] ?? null)) {
+            $query->where('customer_id', (int) $filters['customer_id']);
+        }
+
+        if (filled($filters['customer_code'] ?? null)) {
+            $like = '%'.$filters['customer_code'].'%';
+            $query->whereHas('customer', fn (Builder $q) => $q->where('code', 'like', $like));
+        }
+
+        return $query->latest('visited_at');
+    }
+
+    private function redirectToVisitsIndexAfterChange(Request $request, ?Visit $visit, string $message): RedirectResponse
+    {
+        $filters = $this->visitIndexFiltersFromQuery((array) $request->input('list', []));
+
+        if ($visit !== null && ! isset($filters['page'])) {
+            $countNewer = (clone $this->visitIndexQuery($filters))
+                ->where('visited_at', '>', $visit->visited_at)
+                ->count();
+            $filters['page'] = max(1, (int) floor($countNewer / self::INDEX_PER_PAGE) + 1);
+        }
+
+        return redirect()->route('visits.index', $filters)->with('status', $message);
     }
 }

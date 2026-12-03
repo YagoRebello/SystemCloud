@@ -95,7 +95,7 @@
                             <td class="hidden px-2 py-2 text-xs text-slate-600 md:table-cell sm:px-4 sm:py-3">{{ \Illuminate\Support\Str::limit($visit->notes, 60) ?: '—' }}</td>
                             <td class="px-2 py-2 sm:px-4 sm:py-3">
                                 <div class="flex flex-wrap items-center gap-2">
-                                    <a href="{{ route('visits.edit', $visit) }}" class="py-1 text-xs text-blue-700">Editar</a>
+                                    <a href="{{ route('visits.edit', ['visit' => $visit] + request()->only(['status', 'from', 'to', 'customer_code', 'page'])) }}" class="py-1 text-xs text-blue-700">Editar</a>
                                     @if ($visit->user_id === auth()->id())
                                         <form method="POST" action="{{ route('visits.destroy', $visit) }}" onsubmit="return confirm('Excluir esta visita?');">
                                             @csrf
