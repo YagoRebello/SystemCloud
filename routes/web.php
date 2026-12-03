@@ -5,9 +5,7 @@ use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\CustomerGeocodeController;
 use App\Http\Controllers\CustomerImportController;
 use App\Http\Controllers\DashboardController;
-use App\Http\Controllers\KmlImportController;
 use App\Http\Controllers\MapController;
-use App\Http\Controllers\MapPointController;
 use App\Http\Controllers\NearbyController;
 use App\Http\Controllers\RoutePlanController;
 use App\Http\Controllers\SettingsController;
@@ -49,20 +47,6 @@ Route::middleware('auth')->group(function () {
     Route::get('/geocode/batch', [CustomerGeocodeController::class, 'batch'])->name('geocode.batch');
     Route::post('/geocode/batch', [CustomerGeocodeController::class, 'runBatch'])->name('geocode.batch.run');
     Route::post('/customers/{customer}/geocode', [CustomerGeocodeController::class, 'geocodeOne'])->name('customers.geocode');
-
-    if (config('systemcloud.kml_enabled')) {
-        Route::get('/map-points', [MapPointController::class, 'index'])->name('map-points.index');
-        Route::patch('/map-points/{mapPoint}', [MapPointController::class, 'update'])->name('map-points.update');
-        Route::delete('/map-points/{mapPoint}', [MapPointController::class, 'destroy'])->name('map-points.destroy');
-        Route::delete('/map-points', [MapPointController::class, 'destroyBySource'])->name('map-points.destroy-by-source');
-
-        Route::get('/imports/kml', [KmlImportController::class, 'create'])->name('imports.kml.create');
-        Route::post('/imports/kml', [KmlImportController::class, 'storeFile'])->name('imports.kml.store');
-        Route::get('/imports/kml/preview', [KmlImportController::class, 'preview'])->name('imports.kml.preview');
-        Route::post('/imports/kml/confirm', [KmlImportController::class, 'confirm'])->name('imports.kml.confirm');
-        Route::post('/imports/kml/confirm-batch', [KmlImportController::class, 'confirmBatch'])->name('imports.kml.confirm-batch');
-        Route::post('/imports/kml/cancel', [KmlImportController::class, 'cancel'])->name('imports.kml.cancel');
-    }
 
     Route::get('/routes', [RoutePlanController::class, 'index'])->name('routes.index');
     Route::post('/routes', [RoutePlanController::class, 'store'])->name('routes.store');

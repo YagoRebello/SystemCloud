@@ -32,4 +32,12 @@ class ModulePagesTest extends TestCase
             $this->actingAs($user)->get(route($name))->assertOk();
         }
     }
+
+    public function test_kml_and_map_point_routes_are_not_public(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->get('/imports/kml')->assertNotFound();
+        $this->actingAs($user)->get('/map-points')->assertNotFound();
+    }
 }
