@@ -32,6 +32,14 @@ class VisitController extends Controller
             ->when($request->filled('from'), fn ($query) => $query->whereDate('visited_at', '>=', $request->date('from')))
             ->when($request->filled('to'), fn ($query) => $query->whereDate('visited_at', '<=', $request->date('to')))
             ->when($request->filled('customer_id'), fn ($query) => $query->where('customer_id', $request->integer('customer_id')))
+            ->when($request->filled('customer_code'), function ($query) use ($request) {
+                $term = trim($request->string('customer_code')->toString());
+                if ($term === '') {
+                    return;
+                }
+                $like = '%'.$term.'%';
+                $query->whereHas('customer', fn ($q) => $q->where('code', 'like', $like));
+            })
             ->latest('visited_at')
             ->paginate(20)
             ->withQueryString();

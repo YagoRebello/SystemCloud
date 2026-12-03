@@ -204,6 +204,45 @@ class VisitFormAndExportTest extends TestCase
         $this->assertStringContainsString('pdf', strtolower((string) $response->headers->get('Content-Type')));
     }
 
+    public function test_index_filters_by_customer_code(): void
+    {
+        $user = User::factory()->create();
+        $customerA = Customer::factory()->create([
+            'code' => 'FILT-A-100',
+            'trade_name' => 'Cliente Alfa',
+        ]);
+        $customerB = Customer::factory()->create([
+            'code' => 'FILT-B-200',
+            'trade_name' => 'Cliente Beta',
+        ]);
+
+        Visit::query()->create([
+            'customer_id' => $customerA->id,
+            'user_id' => $user->id,
+            'visited_at' => now(),
+            'status' => VisitStatus::Visited,
+        ]);
+        Visit::query()->create([
+            'customer_id' => $customerB->id,
+            'user_id' => $user->id,
+            'visited_at' => now(),
+            'status' => VisitStatus::Visited,
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('visits.index', ['customer_code' => 'FILT-A']))
+            ->assertOk()
+            ->assertSee('FILT-A-100', false)
+            ->assertSee('Cliente Alfa', false)
+            ->assertDontSee('Cliente Beta', false);
+
+        $this->actingAs($user)
+            ->get(route('visits.index'))
+            ->assertOk()
+            ->assertSee('Cliente Alfa', false)
+            ->assertSee('Cliente Beta', false);
+    }
+
     public function test_index_lists_customer_code(): void
     {
         $user = User::factory()->create();

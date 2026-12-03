@@ -50,13 +50,14 @@
         </div>
     </div>
 
-    <form method="GET" class="mb-4 grid gap-2 rounded-2xl border border-slate-200 bg-white p-4 md:grid-cols-5">
+    <form method="GET" class="mb-4 grid gap-2 rounded-2xl border border-slate-200 bg-white p-4 md:grid-cols-6">
         <select name="status" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
             <option value="">Status</option>
             @foreach ($visitStatuses as $status)
                 <option value="{{ $status->value }}" @selected(request('status') === $status->value)>{{ $status->label() }}</option>
             @endforeach
         </select>
+        <input type="text" name="customer_code" value="{{ request('customer_code') }}" placeholder="Código do cliente" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
         <input type="date" name="from" value="{{ request('from') }}" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
         <input type="date" name="to" value="{{ request('to') }}" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
         <button class="rounded-lg bg-slate-900 px-4 py-2 text-sm text-white">Filtrar</button>
