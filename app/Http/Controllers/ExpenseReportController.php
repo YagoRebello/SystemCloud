@@ -100,6 +100,7 @@ class ExpenseReportController extends Controller
             'dayLabels' => ExpenseWeeklyReportMath::DAY_LABELS,
         ])
             ->setPaper('a4', 'landscape')
+            ->setOption('dpi', 96)
             ->download(sprintf(
                 'relatorio-despesas-%s-a-%s.pdf',
                 $expense->period_from->format('Y-m-d'),
