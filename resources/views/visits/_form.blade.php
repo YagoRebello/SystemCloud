@@ -112,7 +112,7 @@
         <div>
             <label class="mb-1 block text-sm font-medium">Quem atende</label>
             <input name="attended_by" data-attended-by-input value="{{ old('attended_by', $visit?->attended_by ?? $prefillCustomer?->seller_name) }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
-            <p class="mt-1 text-xs text-slate-500">No Excel e no PDF, a coluna &quot;Quem atende?&quot; usa o <strong>vendedor</strong> do cadastro do cliente.</p>
+            <p class="mt-1 text-xs text-slate-500">No Excel e no PDF, &quot;Quem atende&quot; usa o <strong>vendedor</strong> do cadastro do cliente.</p>
         </div>
         <div>
             <label class="mb-1 block text-sm font-medium">Motivo (se não visitado)</label>
