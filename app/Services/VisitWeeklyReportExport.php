@@ -2,16 +2,17 @@
 
 namespace App\Services;
 
-use App\Enums\VisitStatus;
 use App\Models\User;
 use App\Models\Visit;
 use App\Support\VisitMarketShares;
+use App\Support\VisitReportRow;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Border;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
+use PhpOffice\PhpSpreadsheet\Worksheet\PageSetup;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -120,13 +121,13 @@ class VisitWeeklyReportExport
         foreach ($visits as $visit) {
             $customer = $visit->customer;
             $sheet->setCellValue("A{$row}", $seq);
-            $sheet->setCellValue("B{$row}", $visit->visited_at->timezone('America/Sao_Paulo')->format('d/m/Y H:i'));
+            $sheet->setCellValue("B{$row}", VisitReportRow::visitDate($visit));
             $sheet->setCellValue("C{$row}", $customer->code);
             $sheet->setCellValue("D{$row}", $customer->displayName());
             $sheet->setCellValue("E{$row}", $customer->city);
             $sheet->setCellValue("F{$row}", $customer->contact_name);
-            $sheet->setCellValue("G{$row}", $visit->attended_by);
-            $sheet->setCellValue("H{$row}", $visit->status instanceof VisitStatus ? $visit->status->label() : (string) $visit->status);
+            $sheet->setCellValue("G{$row}", VisitReportRow::quemAtende($customer));
+            $sheet->setCellValue("H{$row}", VisitReportRow::statusLabel($visit));
 
             $colIndex = 'I';
             foreach (VisitMarketShares::EXHAUST_KEYS as $key) {
@@ -186,5 +187,22 @@ class VisitWeeklyReportExport
                 ->setWrapText(true)
                 ->setVertical(Alignment::VERTICAL_TOP);
         }
+
+        $pageSetup = $sheet->getPageSetup();
+        $pageSetup->setOrientation(PageSetup::ORIENTATION_LANDSCAPE);
+        $pageSetup->setPaperSize(PageSetup::PAPERSIZE_A4);
+        $pageSetup->setFitToPage(true);
+        $pageSetup->setFitToWidth(1);
+        $pageSetup->setFitToHeight(0);
+        $pageSetup->setPrintArea("A1:W{$lastRow}");
+        $pageSetup->setRowsToRepeatAtTopByStartAndEnd($headerRow, $subHeaderRow);
+
+        $margins = $sheet->getPageMargins();
+        $margins->setTop(0.787);
+        $margins->setBottom(0.787);
+        $margins->setLeft(0.512);
+        $margins->setRight(0.512);
+        $margins->setHeader(0.3);
+        $margins->setFooter(0.3);
     }
 }

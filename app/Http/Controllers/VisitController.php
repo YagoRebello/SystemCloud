@@ -209,7 +209,7 @@ class VisitController extends Controller
             'to' => $to,
             'visits' => $visits,
             'generatedAt' => now('America/Sao_Paulo'),
-        ])->setPaper('a4', 'portrait')->download(sprintf(
+        ])->setPaper('a4', 'landscape')->download(sprintf(
             'relatorio-visitas-%s-a-%s.pdf',
             $from->format('Y-m-d'),
             $to->format('Y-m-d'),
