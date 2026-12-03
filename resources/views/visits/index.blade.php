@@ -3,7 +3,7 @@
 @section('subtitle', 'Histórico de visitas registradas')
 
 @section('content')
-<div data-visits-index
+<div class="min-w-0 w-full" data-visits-index
         data-export-ids-url="{{ route('visits.export.ids') }}"
         data-export-excel-url="{{ route('visits.export.excel') }}"
         data-export-pdf-url="{{ route('visits.export.pdf') }}">
@@ -64,49 +64,53 @@
     </form>
 
     <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-        <table class="min-w-full text-left text-sm">
-            <thead class="bg-slate-50 text-xs uppercase text-slate-500">
-                <tr>
-                    <th class="w-10 px-4 py-3"></th>
-                    <th class="px-4 py-3">Data</th>
-                    <th class="px-4 py-3">Cliente</th>
-                    <th class="px-4 py-3">Status</th>
-                    <th class="px-4 py-3">Observações</th>
-                    <th class="px-4 py-3"></th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse ($visits as $visit)
-                    <tr class="border-t border-slate-100" data-visit-row data-visit-id="{{ $visit->id }}">
-                        <td class="px-4 py-3">
-                            <input type="checkbox" class="rounded border-slate-300" data-visit-select value="{{ $visit->id }}" aria-label="Selecionar visita">
-                        </td>
-                        <td class="px-4 py-3">
-                            <time data-visit-datetime data-utc="{{ $visit->visited_at->toIso8601String() }}">{{ $visit->visited_at->toIso8601String() }}</time>
-                        </td>
-                        <td class="px-4 py-3">
-                            <a href="{{ route('customers.show', $visit->customer) }}" class="text-blue-700">{{ $visit->customer->displayName() }}</a>
-                        </td>
-                        <td class="px-4 py-3"><x-status-badge :status="$visit->status" /></td>
-                        <td class="px-4 py-3 text-xs text-slate-600">{{ \Illuminate\Support\Str::limit($visit->notes, 60) ?: '—' }}</td>
-                        <td class="px-4 py-3">
-                            <div class="flex flex-wrap items-center gap-2">
-                                <a href="{{ route('visits.edit', $visit) }}" class="text-xs text-blue-700">Editar</a>
-                                @if ($visit->user_id === auth()->id())
-                                    <form method="POST" action="{{ route('visits.destroy', $visit) }}" onsubmit="return confirm('Excluir esta visita?');">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="text-xs text-rose-600">Apagar</button>
-                                    </form>
-                                @endif
-                            </div>
-                        </td>
+        <div class="overflow-x-auto">
+            <table class="min-w-full text-left text-sm">
+                <thead class="bg-slate-50 text-xs uppercase text-slate-500">
+                    <tr>
+                        <th class="w-10 px-2 py-2 sm:px-4 sm:py-3"></th>
+                        <th class="px-2 py-2 sm:px-4 sm:py-3">Data</th>
+                        <th class="px-2 py-2 sm:px-4 sm:py-3">Código</th>
+                        <th class="px-2 py-2 sm:px-4 sm:py-3">Cliente</th>
+                        <th class="px-2 py-2 sm:px-4 sm:py-3">Status</th>
+                        <th class="hidden px-2 py-2 md:table-cell sm:px-4 sm:py-3">Observações</th>
+                        <th class="px-2 py-2 sm:px-4 sm:py-3"></th>
                     </tr>
-                @empty
-                    <tr><td colspan="6" class="px-4 py-8 text-center text-slate-500">Nenhuma visita encontrada.</td></tr>
-                @endforelse
-            </tbody>
-        </table>
+                </thead>
+                <tbody>
+                    @forelse ($visits as $visit)
+                        <tr class="border-t border-slate-100" data-visit-row data-visit-id="{{ $visit->id }}">
+                            <td class="px-2 py-2 sm:px-4 sm:py-3">
+                                <input type="checkbox" class="rounded border-slate-300" data-visit-select value="{{ $visit->id }}" aria-label="Selecionar visita">
+                            </td>
+                            <td class="whitespace-nowrap px-2 py-2 sm:px-4 sm:py-3">
+                                <time data-visit-datetime data-utc="{{ $visit->visited_at->toIso8601String() }}">{{ $visit->visited_at->toIso8601String() }}</time>
+                            </td>
+                            <td class="px-2 py-2 font-mono text-xs text-slate-700 sm:px-4 sm:py-3">{{ $visit->customer->code ?: '—' }}</td>
+                            <td class="px-2 py-2 sm:px-4 sm:py-3">
+                                <a href="{{ route('customers.show', $visit->customer) }}" class="text-blue-700">{{ $visit->customer->displayName() }}</a>
+                            </td>
+                            <td class="px-2 py-2 sm:px-4 sm:py-3"><x-status-badge :status="$visit->status" /></td>
+                            <td class="hidden px-2 py-2 text-xs text-slate-600 md:table-cell sm:px-4 sm:py-3">{{ \Illuminate\Support\Str::limit($visit->notes, 60) ?: '—' }}</td>
+                            <td class="px-2 py-2 sm:px-4 sm:py-3">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <a href="{{ route('visits.edit', $visit) }}" class="py-1 text-xs text-blue-700">Editar</a>
+                                    @if ($visit->user_id === auth()->id())
+                                        <form method="POST" action="{{ route('visits.destroy', $visit) }}" onsubmit="return confirm('Excluir esta visita?');">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="py-1 text-xs text-rose-600">Apagar</button>
+                                        </form>
+                                    @endif
+                                </div>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="7" class="px-4 py-8 text-center text-slate-500">Nenhuma visita encontrada.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
         <div class="border-t border-slate-100 px-4 py-3">{{ $visits->links() }}</div>
     </div>
 </div>

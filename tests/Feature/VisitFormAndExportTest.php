@@ -203,4 +203,26 @@ class VisitFormAndExportTest extends TestCase
         $response->assertOk();
         $this->assertStringContainsString('pdf', strtolower((string) $response->headers->get('Content-Type')));
     }
+
+    public function test_index_lists_customer_code(): void
+    {
+        $user = User::factory()->create();
+        $customer = Customer::factory()->create([
+            'code' => 'LIST-0099',
+            'trade_name' => 'Loja Centro',
+        ]);
+
+        Visit::query()->create([
+            'customer_id' => $customer->id,
+            'user_id' => $user->id,
+            'visited_at' => now(),
+            'status' => VisitStatus::Visited,
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('visits.index'))
+            ->assertOk()
+            ->assertSee('LIST-0099', false)
+            ->assertSee('Código', false);
+    }
 }
