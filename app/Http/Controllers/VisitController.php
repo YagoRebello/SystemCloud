@@ -109,7 +109,7 @@ class VisitController extends Controller
 
     public function update(VisitRequest $request, Visit $visit): RedirectResponse
     {
-        abort_unless($visit->user_id === $request->user()->id, 403);
+        abort_unless($visit->user_id === null || $visit->user_id === $request->user()->id, 403);
 
         $customer = Customer::query()->findOrFail($request->integer('customer_id'));
 
@@ -121,6 +121,7 @@ class VisitController extends Controller
 
             $visit->update([
                 'customer_id' => $customer->id,
+                'user_id' => $visit->user_id ?? $request->user()->id,
                 'visited_at' => $request->date('visited_at'),
                 'status' => $request->validated('status'),
                 'attended_by' => $request->validated('attended_by'),
@@ -333,20 +334,98 @@ class VisitController extends Controller
             $query->whereHas('customer', fn (Builder $q) => $q->where('code', 'like', $like));
         }
 
-        return $query->latest('visited_at');
+        return $query->latest('visited_at')->latest('id');
     }
 
     private function redirectToVisitsIndexAfterChange(Request $request, ?Visit $visit, string $message): RedirectResponse
     {
         $filters = $this->visitIndexFiltersFromQuery((array) $request->input('list', []));
 
-        if ($visit !== null && ! isset($filters['page'])) {
-            $countNewer = (clone $this->visitIndexQuery($filters))
-                ->where('visited_at', '>', $visit->visited_at)
-                ->count();
-            $filters['page'] = max(1, (int) floor($countNewer / self::INDEX_PER_PAGE) + 1);
+        if ($visit !== null) {
+            $filters = $this->sanitizeIndexFiltersForVisit($filters, $visit);
+            $filters['page'] = $this->visitIndexPageForVisit($filters, $visit);
+            $filters['highlight'] = $visit->id;
         }
 
         return redirect()->route('visits.index', $filters)->with('status', $message);
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     * @return array<string, mixed>
+     */
+    private function sanitizeIndexFiltersForVisit(array $filters, Visit $visit): array
+    {
+        $visit->loadMissing('customer');
+
+        unset($filters['page']);
+
+        if (isset($filters['status'])) {
+            $visitStatus = $visit->status instanceof \App\Enums\VisitStatus
+                ? $visit->status->value
+                : (string) $visit->status;
+
+            if ($visitStatus !== (string) $filters['status']) {
+                unset($filters['status']);
+            }
+        }
+
+        if (isset($filters['customer_id']) && (int) $filters['customer_id'] !== (int) $visit->customer_id) {
+            unset($filters['customer_id']);
+        }
+
+        if (isset($filters['customer_code'])) {
+            $code = (string) ($visit->customer?->code ?? '');
+            $needle = (string) $filters['customer_code'];
+
+            if ($needle === '' || ! str_contains(mb_strtolower($code), mb_strtolower($needle))) {
+                unset($filters['customer_code']);
+            }
+        }
+
+        $tz = VisitReportRow::REPORT_TIMEZONE;
+        $visitedLocal = $visit->visited_at->copy()->timezone($tz);
+
+        if (isset($filters['from']) || isset($filters['to'])) {
+            $inRange = true;
+
+            if (isset($filters['from'])) {
+                $from = Carbon::parse((string) $filters['from'], $tz)->startOfDay();
+                if ($visitedLocal->lt($from)) {
+                    $inRange = false;
+                }
+            }
+
+            if (isset($filters['to'])) {
+                $to = Carbon::parse((string) $filters['to'], $tz)->endOfDay();
+                if ($visitedLocal->gt($to)) {
+                    $inRange = false;
+                }
+            }
+
+            if (! $inRange) {
+                unset($filters['from'], $filters['to']);
+            }
+        }
+
+        return $filters;
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     */
+    private function visitIndexPageForVisit(array $filters, Visit $visit): int
+    {
+        $countNewer = (clone $this->visitIndexQuery($filters))
+            ->where(function (Builder $query) use ($visit) {
+                $query->where('visited_at', '>', $visit->visited_at)
+                    ->orWhere(function (Builder $query) use ($visit) {
+                        $query->where('visited_at', $visit->visited_at)
+                            ->where('id', '>', $visit->id);
+                    });
+            })
+            ->count();
+
+        return max(1, (int) floor($countNewer / self::INDEX_PER_PAGE) + 1);
     }
 }

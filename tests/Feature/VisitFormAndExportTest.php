@@ -280,6 +280,7 @@ class VisitFormAndExportTest extends TestCase
                 'legal_name' => $customer->legal_name,
                 'trade_name' => $customer->trade_name,
             ],
+            'list' => ['page' => '1'],
         ];
 
         $response = $this->actingAs($user)
@@ -288,6 +289,7 @@ class VisitFormAndExportTest extends TestCase
 
         $location = (string) $response->headers->get('Location');
         $this->assertStringContainsString('page=2', $location);
+        $this->assertStringContainsString('highlight='.$oldest->id, $location);
 
         $this->actingAs($user)
             ->get($location)
@@ -375,5 +377,91 @@ class VisitFormAndExportTest extends TestCase
             ->assertOk()
             ->assertSee('LIST-0099', false)
             ->assertSee('Código', false);
+    }
+
+    public function test_update_clears_status_filter_when_status_changes(): void
+    {
+        $user = User::factory()->create();
+        $customer = Customer::factory()->create([
+            'code' => 'STATUS-FLTR',
+            'legal_name' => 'Status Filter Co',
+            'trade_name' => 'Status Filter Co',
+        ]);
+
+        $visit = Visit::query()->create([
+            'customer_id' => $customer->id,
+            'user_id' => $user->id,
+            'visited_at' => now(),
+            'status' => VisitStatus::Visited,
+            'notes' => 'Mudou para não visitado',
+        ]);
+
+        $payload = [
+            'customer_id' => $customer->id,
+            'visited_at' => '2026-06-15T10:00',
+            'client_timezone' => 'America/Sao_Paulo',
+            'status' => VisitStatus::NotVisited->value,
+            'skip_reason' => 'Cliente ausente',
+            'notes' => 'Mudou para não visitado',
+            'customer' => [
+                'code' => 'STATUS-FLTR',
+                'legal_name' => $customer->legal_name,
+                'trade_name' => $customer->trade_name,
+            ],
+            'list' => [
+                'status' => VisitStatus::Visited->value,
+                'page' => '1',
+            ],
+        ];
+
+        $response = $this->actingAs($user)
+            ->patch(route('visits.update', $visit), $payload)
+            ->assertRedirect();
+
+        $location = (string) $response->headers->get('Location');
+        $this->assertStringNotContainsString('status=', $location);
+        $this->assertStringContainsString('highlight='.$visit->id, $location);
+
+        $this->actingAs($user)
+            ->get($location)
+            ->assertOk()
+            ->assertSee('Mudou para não visitado', false);
+    }
+
+    public function test_update_keeps_visited_at_when_resubmitted_as_utc_string(): void
+    {
+        $user = User::factory()->create();
+        $customer = Customer::factory()->create([
+            'code' => 'UTC-RT',
+            'legal_name' => 'UTC Round Trip',
+            'trade_name' => 'UTC Round Trip',
+        ]);
+
+        $expectedUtc = Carbon::parse('2026-08-20 15:30:00', 'UTC');
+
+        $visit = Visit::query()->create([
+            'customer_id' => $customer->id,
+            'user_id' => $user->id,
+            'visited_at' => $expectedUtc,
+            'status' => VisitStatus::Visited,
+        ]);
+
+        $payload = [
+            'customer_id' => $customer->id,
+            'visited_at' => $expectedUtc->format('Y-m-d H:i:s'),
+            'status' => VisitStatus::Visited->value,
+            'customer' => [
+                'code' => 'UTC-RT',
+                'legal_name' => $customer->legal_name,
+                'trade_name' => $customer->trade_name,
+            ],
+        ];
+
+        $this->actingAs($user)
+            ->patch(route('visits.update', $visit), $payload)
+            ->assertRedirect();
+
+        $visit->refresh();
+        $this->assertTrue($visit->visited_at->equalTo($expectedUtc));
     }
 }

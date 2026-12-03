@@ -87,6 +87,15 @@ export function mountVisitsIndex(root) {
     syncRowCheckboxes(root);
     updateExportForms(root);
 
+    const highlightRow = root.querySelector('[data-visit-highlight]');
+    if (highlightRow) {
+        highlightRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        window.setTimeout(() => {
+            highlightRow.classList.remove('bg-amber-50', 'ring-1', 'ring-inset', 'ring-amber-200');
+            highlightRow.removeAttribute('data-visit-highlight');
+        }, 5000);
+    }
+
     document.addEventListener('change', (event) => {
         if (!root.contains(event.target)) {
             return;

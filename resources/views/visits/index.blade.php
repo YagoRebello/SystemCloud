@@ -80,7 +80,7 @@
                 </thead>
                 <tbody>
                     @forelse ($visits as $visit)
-                        <tr class="border-t border-slate-100" data-visit-row data-visit-id="{{ $visit->id }}">
+                        <tr class="border-t border-slate-100 {{ (int) request('highlight') === $visit->id ? 'bg-amber-50 ring-1 ring-inset ring-amber-200' : '' }}" data-visit-row data-visit-id="{{ $visit->id }}" @if ((int) request('highlight') === $visit->id) data-visit-highlight @endif>
                             <td class="px-2 py-2 sm:px-4 sm:py-3">
                                 <input type="checkbox" class="rounded border-slate-300" data-visit-select value="{{ $visit->id }}" aria-label="Selecionar visita">
                             </td>

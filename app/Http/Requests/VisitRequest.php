@@ -27,11 +27,17 @@ class VisitRequest extends FormRequest
         $this->merge(['customer' => $customer]);
 
         if ($this->filled('visited_at')) {
-            $timezone = $this->string('client_timezone')->toString() ?: 'America/Sao_Paulo';
+            $raw = trim((string) $this->input('visited_at'));
 
             try {
-                $local = Carbon::parse($this->input('visited_at'), $timezone);
-                $this->merge(['visited_at' => $local->utc()->format('Y-m-d H:i:s')]);
+                if (str_contains($raw, 'T')) {
+                    $timezone = $this->string('client_timezone')->toString() ?: 'America/Sao_Paulo';
+                    $local = Carbon::parse($raw, $timezone);
+                    $this->merge(['visited_at' => $local->utc()->format('Y-m-d H:i:s')]);
+                } elseif (preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/', $raw)) {
+                    $utc = Carbon::parse($raw, 'UTC');
+                    $this->merge(['visited_at' => $utc->format('Y-m-d H:i:s')]);
+                }
             } catch (\Throwable) {
                 // validation will fail on invalid date
             }
