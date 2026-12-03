@@ -43,12 +43,13 @@
                 @foreach ($days as $day)
                     <td class="border border-slate-300 p-0">
                         <input
-                            type="number"
-                            step="0.01"
-                            min="0"
+                            type="text"
+                            inputmode="decimal"
+                            autocomplete="off"
                             name="grid[{{ $linesKey }}][{{ $index }}][days][{{ $day }}]"
-                            value="{{ old("grid.$linesKey.$index.days.$day", $line['days'][$day] ?? '') }}"
+                            value="{{ \App\Support\ExpenseMoneyInput::formatForInput(old("grid.$linesKey.$index.days.$day", $line['days'][$day] ?? null)) }}"
                             data-expense-day
+                            data-expense-money
                             data-lines-key="{{ $linesKey }}"
                             data-line-index="{{ $index }}"
                             data-day="{{ $day }}"

@@ -5,7 +5,6 @@
     $dayLabels = ExpenseWeeklyReportMath::DAY_LABELS;
     $grid = old('grid') ? ExpenseWeeklyReportMath::normalizeGrid(old('grid')) : $grid;
     $initialAdvance = old('initial_advance', $report?->initial_advance ?? ($defaults['initial_advance'] ?? 0));
-    $advanceB = old('advance_b', $report?->advance_b ?? '');
 @endphp
 
 @push('scripts')
@@ -29,7 +28,7 @@
             </div>
             <div>
                 <label class="mb-1 block text-xs font-medium text-slate-600">(A) Adiantamento inicial</label>
-                <input type="number" step="0.01" min="0" name="initial_advance" data-initial-advance-input value="{{ $initialAdvance }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <input type="text" inputmode="decimal" name="initial_advance" data-initial-advance-input data-expense-money value="{{ \App\Support\ExpenseMoneyInput::formatForInput($initialAdvance) }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
                 @error('initial_advance') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
             </div>
             <div>
@@ -106,7 +105,7 @@
                     <td class="border border-slate-300 px-2 py-1 font-medium text-slate-800">(8) R$ por KMs</td>
                     @foreach ($days as $day)
                         <td class="border border-slate-300 p-0">
-                            <input type="number" step="0.01" min="0" name="grid[rate_by_day][{{ $day }}]" value="{{ old("grid.rate_by_day.$day", $grid['rate_by_day'][$day] ?? '') }}" data-rate-day data-day="{{ $day }}" class="w-full border-0 px-1 py-1.5 text-center text-xs focus:ring-1 focus:ring-blue-400">
+                            <input type="text" inputmode="decimal" name="grid[rate_by_day][{{ $day }}]" value="{{ \App\Support\ExpenseMoneyInput::formatForInput(old("grid.rate_by_day.$day", $grid['rate_by_day'][$day] ?? null)) }}" data-rate-day data-expense-money data-day="{{ $day }}" class="w-full border-0 px-1 py-1.5 text-center text-xs focus:ring-1 focus:ring-blue-400">
                         </td>
                     @endforeach
                     <td class="border border-slate-300 px-2 py-1 text-center font-medium" data-rate-line-total>{{ \App\Support\ExpenseMoneyFormat::br((float) ($computed['rate_line_total'] ?? 0)) }}</td>
@@ -127,11 +126,11 @@
         <div class="mt-2 grid gap-3 md:grid-cols-2">
             <div>
                 <label class="mb-1 block text-xs font-medium text-slate-600">(B) Adiantamento</label>
-                <input type="number" step="0.01" min="0" name="advance_b" data-advance-b value="{{ $advanceB }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <input type="text" inputmode="decimal" name="advance_b" data-advance-b data-expense-money value="{{ \App\Support\ExpenseMoneyInput::formatForInput(old('advance_b', $report?->advance_b)) }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
             </div>
             <div>
                 <label class="mb-1 block text-xs font-medium text-slate-600">Diferença a receber/devolver</label>
-                <input type="number" step="0.01" name="difference_to_receive" value="{{ old('difference_to_receive', $report?->difference_to_receive ?? '') }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="Opcional">
+                <input type="text" inputmode="decimal" name="difference_to_receive" data-expense-money value="{{ \App\Support\ExpenseMoneyInput::formatForInput(old('difference_to_receive', $report?->difference_to_receive)) }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="Opcional">
             </div>
         </div>
 

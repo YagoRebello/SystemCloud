@@ -36,7 +36,6 @@
 </head>
 <body>
     <h1>Relatório de visitas</h1>
-    <p class="subtitle">System Cloud</p>
     <p class="meta">
         <strong>Promotor:</strong> {{ $user->name }}<br>
         <strong>Período:</strong> {{ $from->timezone(VisitReportRow::REPORT_TIMEZONE)->format('d/m/Y') }} a {{ $to->timezone(VisitReportRow::REPORT_TIMEZONE)->format('d/m/Y') }}<br>
@@ -106,6 +105,6 @@
         <p>Nenhuma visita selecionada.</p>
     @endforelse
 
-    <p class="footer">System Cloud — relatório gerado automaticamente</p>
+    <p class="footer">Relatório gerado automaticamente</p>
 </body>
 </html>

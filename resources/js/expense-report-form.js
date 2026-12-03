@@ -4,7 +4,26 @@ function parseAmount(value) {
     if (value === '' || value === null || value === undefined) {
         return 0;
     }
-    const n = Number(value);
+    if (typeof value === 'number') {
+        return Number.isFinite(value) ? Math.round(value * 100) / 100 : 0;
+    }
+    const cleaned = String(value).trim().replace(/[^\d,.-]/g, '');
+    if (cleaned === '') {
+        return 0;
+    }
+    const lastComma = cleaned.lastIndexOf(',');
+    const lastDot = cleaned.lastIndexOf('.');
+    let normalized = cleaned;
+    if (lastComma !== -1 && (lastDot === -1 || lastComma > lastDot)) {
+        normalized = cleaned.replace(/\./g, '').replace(',', '.');
+    } else if (lastDot !== -1 && lastComma === -1) {
+        normalized = cleaned;
+    } else if (lastDot !== -1 && lastComma !== -1 && lastDot > lastComma) {
+        normalized = cleaned.replace(/,/g, '');
+    } else {
+        normalized = cleaned.replace(/\./g, '');
+    }
+    const n = Number(normalized);
     return Number.isFinite(n) ? Math.round(n * 100) / 100 : 0;
 }
 

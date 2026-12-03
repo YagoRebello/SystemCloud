@@ -38,4 +38,11 @@ class ExpenseWeeklyReportMathTest extends TestCase
         $this->assertSame('R$ 0,00', ExpenseMoneyFormat::brTotal(0.0));
         $this->assertSame('R$ 0,00', ExpenseMoneyFormat::brTotal(null));
     }
+
+    public function test_parse_amount_handles_brazilian_comma_decimal(): void
+    {
+        $this->assertEqualsWithDelta(18.07, ExpenseWeeklyReportMath::parseAmount('18,07'), 0.001);
+        $this->assertEqualsWithDelta(1807.0, ExpenseWeeklyReportMath::parseAmount('1.807,00'), 0.001);
+        $this->assertEqualsWithDelta(130.0, ExpenseWeeklyReportMath::parseAmount('130,00'), 0.001);
+    }
 }

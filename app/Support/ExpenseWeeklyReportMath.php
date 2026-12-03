@@ -17,14 +17,44 @@ class ExpenseWeeklyReportMath
         }
 
         if (is_string($value)) {
-            $value = str_replace(['.', ','], ['', '.'], preg_replace('/[^\d,.-]/', '', $value) ?? '');
+            $value = self::parseBrazilianNumberString($value);
         }
 
-        if (! is_numeric($value)) {
+        if ($value === null || $value === '' || ! is_numeric($value)) {
             return null;
         }
 
         return round((float) $value, 2);
+    }
+
+    public static function parseBrazilianNumberString(string $value): ?string
+    {
+        $cleaned = preg_replace('/[^\d,.-]/', '', trim($value)) ?? '';
+        if ($cleaned === '' || $cleaned === '-' || $cleaned === ',' || $cleaned === '.') {
+            return null;
+        }
+
+        $lastComma = strrpos($cleaned, ',');
+        $lastDot = strrpos($cleaned, '.');
+
+        if ($lastComma !== false && ($lastDot === false || $lastComma > $lastDot)) {
+            $normalized = str_replace('.', '', $cleaned);
+            $normalized = str_replace(',', '.', $normalized);
+
+            return $normalized;
+        }
+
+        if ($lastDot !== false && $lastComma === false) {
+            return $cleaned;
+        }
+
+        if ($lastDot !== false && $lastComma !== false && $lastDot > $lastComma) {
+            $normalized = str_replace(',', '', $cleaned);
+
+            return $normalized;
+        }
+
+        return preg_replace('/\./', '', $cleaned) ?: $cleaned;
     }
 
     /**
