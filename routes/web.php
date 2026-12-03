@@ -9,6 +9,7 @@ use App\Http\Controllers\MapController;
 use App\Http\Controllers\NearbyController;
 use App\Http\Controllers\RoutePlanController;
 use App\Http\Controllers\SettingsController;
+use App\Http\Controllers\ExpenseReportController;
 use App\Http\Controllers\VisitController;
 use Illuminate\Support\Facades\Route;
 
@@ -58,6 +59,9 @@ Route::middleware('auth')->group(function () {
     Route::delete('/routes/{route}/stops/{stop}', [RoutePlanController::class, 'destroyStop'])->whereNumber('stop')->name('routes.stops.destroy');
     Route::post('/routes/{route}/stops/{stop}/remove', [RoutePlanController::class, 'destroyStop'])->whereNumber('stop')->name('routes.stops.remove');
     Route::post('/routes/{route}/stops/{stop}/complete', [RoutePlanController::class, 'completeStop'])->name('routes.stops.complete');
+
+    Route::get('/expenses/{expense}/pdf', [ExpenseReportController::class, 'pdf'])->name('expenses.pdf');
+    Route::resource('expenses', ExpenseReportController::class)->except(['show']);
 
     Route::get('/visits', [VisitController::class, 'index'])->name('visits.index');
     Route::get('/visits/customers/search', [VisitController::class, 'searchCustomers'])->name('visits.customers.search');

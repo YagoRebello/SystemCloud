@@ -37,4 +37,9 @@ class User extends Authenticatable
     {
         return $this->hasMany(RoutePlan::class);
     }
+
+    public function expenseReports(): HasMany
+    {
+        return $this->hasMany(ExpenseReport::class);
+    }
 }

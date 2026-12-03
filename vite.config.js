@@ -15,6 +15,7 @@ export default defineConfig({
                 'resources/js/visit-customer-picker.js',
                 'resources/js/visit-form-datetime.js',
                 'resources/js/visits-index.js',
+                'resources/js/expense-report-form.js',
             ],
             refresh: true,
             fonts: [

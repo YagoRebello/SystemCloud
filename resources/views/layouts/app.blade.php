@@ -28,6 +28,7 @@
                         ['nearby.index', 'Clientes próximos', 'M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 1118 0z'],
                         ['routes.index', 'Planejar rota', 'M4 6h16M4 12h10M4 18h7'],
                         ['visits.index', 'Visitas', 'M8 7V3m8 4V3M3 11h18M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z'],
+                        ['expenses.index', 'Despesas', 'M9 7h6m0 0v10m0-10l-6 6m6-6l6 6'],
                         ['settings.edit', 'Configurações', 'M12 15a3 3 0 100-6 3 3 0 000 6zM19.4 15a7.9 7.9 0 00.1-2 7.9 7.9 0 00-.1-2l2.1-1.6-2-3.4-2.5 1a8 8 0 00-1.7-1L15 2h-4l-.3 2.6a8 8 0 00-1.7 1l-2.5-1-2 3.4L6.6 9a7.9 7.9 0 00-.1 2 7.9 7.9 0 00.1 2L4.5 14.6l2 3.4 2.5-1a8 8 0 001.7 1L11 22h4l.3-2.6a8 8 0 001.7-1l2.5 1 2-3.4L19.4 15z'],
                     ];
                 @endphp

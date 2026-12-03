@@ -24,6 +24,8 @@ class ModulePagesTest extends TestCase
             'routes.index',
             'visits.index',
             'visits.create',
+            'expenses.index',
+            'expenses.create',
             'settings.edit',
             'geocode.batch',
             'geocode.status',
