@@ -114,13 +114,6 @@ class ExpenseWeeklyReportMath
         ];
     }
 
-    public static function difference(float $grandTotal, float $initialAdvance, ?float $advanceB): float
-    {
-        $b = $advanceB ?? 0.0;
-
-        return round($grandTotal - $initialAdvance - $b, 2);
-    }
-
     /**
      * @param  array<string, mixed>  $grid
      * @return array<string, mixed>

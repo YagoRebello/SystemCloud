@@ -15,23 +15,6 @@ function formatBr(amount) {
     return `R$ ${amount.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
-function formatBrSigned(amount) {
-    if (amount === null || amount === undefined || Math.abs(amount) < 0.001) {
-        return 'R$ -';
-    }
-    const sign = amount < 0 ? '-' : '';
-    const abs = Math.abs(amount);
-    return `R$ ${sign}${abs.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-}
-
-function sumLineInputs(row) {
-    let total = 0;
-    row.querySelectorAll('[data-expense-day], [data-rate-day]').forEach((input) => {
-        total += parseAmount(input.value);
-    });
-    return Math.round(total * 100) / 100;
-}
-
 function collectGrid(form) {
     const dailyTotals = Object.fromEntries(DAYS.map((d) => [d, 0]));
 
@@ -83,17 +66,6 @@ function collectGrid(form) {
     if (grandCell) {
         grandCell.textContent = formatBr(grandTotal);
     }
-
-    const initialAdvance = parseAmount(
-        form.querySelector('[data-initial-advance-input]')?.value ?? form.dataset.initialAdvance,
-    );
-    const advanceB = parseAmount(form.querySelector('[data-advance-b]')?.value ?? '');
-    const difference = Math.round((grandTotal - initialAdvance - advanceB) * 100) / 100;
-
-    const diffCell = form.querySelector('[data-difference]');
-    if (diffCell) {
-        diffCell.textContent = formatBrSigned(difference);
-    }
 }
 
 function bindExpenseReportForm(form) {
@@ -101,9 +73,7 @@ function bindExpenseReportForm(form) {
 
     form.addEventListener('input', (event) => {
         const target = event.target;
-        if (
-            target.matches('[data-expense-day], [data-rate-day], [data-initial-advance-input], [data-advance-b]')
-        ) {
+        if (target.matches('[data-expense-day], [data-rate-day]')) {
             recalc();
         }
     });

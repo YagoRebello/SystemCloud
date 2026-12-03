@@ -27,13 +27,6 @@ class ExpenseWeeklyReportMathTest extends TestCase
         $this->assertSame(15.0, $totals['daily_totals']['fri']);
     }
 
-    public function test_difference_subtracts_advances(): void
-    {
-        $diff = ExpenseWeeklyReportMath::difference(800.0, 600.0, 100.0);
-
-        $this->assertSame(100.0, $diff);
-    }
-
     public function test_money_format_uses_dash_when_empty(): void
     {
         $this->assertSame('R$ -', ExpenseMoneyFormat::br(null));

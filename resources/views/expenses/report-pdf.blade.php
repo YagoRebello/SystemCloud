@@ -129,7 +129,7 @@
             </td>
             <td colspan="3" class="label no-border">
                 <strong>Diferença a Receber/Devolver:</strong>
-                {{ ExpenseMoneyFormat::brSigned((float) ($computed['difference'] ?? 0)) }}
+                {{ ExpenseMoneyFormat::br($report->difference_to_receive) }}
             </td>
         </tr>
         <tr>

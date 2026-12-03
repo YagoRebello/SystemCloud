@@ -3,9 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Support\ExpenseWeeklyReportMath;
-use Carbon\Carbon;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Validator;
 
 class ExpenseReportRequest extends FormRequest
 {
@@ -22,6 +20,7 @@ class ExpenseReportRequest extends FormRequest
             'grid' => ExpenseWeeklyReportMath::normalizeGrid($grid),
             'initial_advance' => ExpenseWeeklyReportMath::parseAmount($this->input('initial_advance')) ?? 0,
             'advance_b' => ExpenseWeeklyReportMath::parseAmount($this->input('advance_b')),
+            'difference_to_receive' => ExpenseWeeklyReportMath::parseAmount($this->input('difference_to_receive')),
             'rate_per_km' => ExpenseWeeklyReportMath::parseAmount($this->input('rate_per_km')),
         ]);
     }
@@ -39,6 +38,7 @@ class ExpenseReportRequest extends FormRequest
             'period_to' => ['required', 'date', 'after_or_equal:period_from'],
             'initial_advance' => ['required', 'numeric', 'min:0'],
             'advance_b' => ['nullable', 'numeric', 'min:0'],
+            'difference_to_receive' => ['nullable', 'numeric'],
             'car' => ['nullable', 'string', 'max:255'],
             'license_plate' => ['nullable', 'string', 'max:32'],
             'rate_per_km' => ['nullable', 'numeric', 'min:0'],
@@ -55,30 +55,6 @@ class ExpenseReportRequest extends FormRequest
         ];
     }
 
-    public function withValidator(Validator $validator): void
-    {
-        $validator->after(function (Validator $validator): void {
-            if ($validator->errors()->isNotEmpty()) {
-                return;
-            }
-
-            $from = Carbon::parse($this->input('period_from'));
-            $to = Carbon::parse($this->input('period_to'));
-
-            if (! $from->isMonday()) {
-                $validator->errors()->add('period_from', 'A data inicial deve ser uma segunda-feira.');
-            }
-
-            if (! $to->isSaturday()) {
-                $validator->errors()->add('period_to', 'A data final deve ser um sábado.');
-            }
-
-            if ($from->diffInDays($to) !== 5) {
-                $validator->errors()->add('period_to', 'O período deve ser exatamente de segunda a sábado (6 dias).');
-            }
-        });
-    }
-
     /**
      * @return array<string, mixed>
      */
@@ -86,11 +62,6 @@ class ExpenseReportRequest extends FormRequest
     {
         $grid = $this->validated('grid');
         $totals = ExpenseWeeklyReportMath::totalsForGrid($grid);
-        $difference = ExpenseWeeklyReportMath::difference(
-            $totals['grand_total'],
-            (float) $this->validated('initial_advance'),
-            $this->validated('advance_b') !== null ? (float) $this->validated('advance_b') : null,
-        );
 
         return [
             'collaborator' => $this->validated('collaborator'),
@@ -100,12 +71,13 @@ class ExpenseReportRequest extends FormRequest
             'period_to' => $this->validated('period_to'),
             'initial_advance' => $this->validated('initial_advance'),
             'advance_b' => $this->validated('advance_b'),
+            'difference_to_receive' => $this->validated('difference_to_receive'),
             'car' => $this->validated('car'),
             'license_plate' => $this->validated('license_plate'),
             'rate_per_km' => $this->validated('rate_per_km'),
             'expense_reason' => $this->validated('expense_reason'),
             'grid' => $grid,
-            'computed_totals' => array_merge($totals, ['difference' => $difference]),
+            'computed_totals' => $totals,
         ];
     }
 }

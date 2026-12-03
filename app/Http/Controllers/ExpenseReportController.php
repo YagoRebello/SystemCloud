@@ -119,12 +119,6 @@ class ExpenseReportController extends Controller
     {
         $totals = ExpenseWeeklyReportMath::totalsForGrid(ExpenseReportDefaults::emptyGrid());
 
-        return array_merge($totals, [
-            'difference' => ExpenseWeeklyReportMath::difference(
-                $totals['grand_total'],
-                ExpenseReportDefaults::INITIAL_ADVANCE,
-                null,
-            ),
-        ]);
+        return $totals;
     }
 }

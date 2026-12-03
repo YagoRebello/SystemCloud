@@ -69,19 +69,39 @@ class ExpenseReportTest extends TestCase
         $this->assertStringContainsString('application/pdf', (string) $response->headers->get('content-type'));
     }
 
-    public function test_period_must_be_monday_through_saturday(): void
+    public function test_store_accepts_arbitrary_period_range(): void
     {
         $user = User::factory()->create();
-        $monday = Carbon::parse('2026-12-07');
-        $badTo = $monday->copy()->addDays(4)->toDateString();
+        $from = Carbon::parse('2026-12-03')->toDateString();
+        $to = Carbon::parse('2026-12-07')->toDateString();
 
-        $payload = $this->validPayload($monday->toDateString(), $badTo);
+        $payload = $this->validPayload($from, $to);
 
         $this->actingAs($user)
-            ->from(route('expenses.create'))
             ->post(route('expenses.store'), $payload)
-            ->assertRedirect(route('expenses.create'))
-            ->assertSessionHasErrors('period_to');
+            ->assertRedirect();
+
+        $report = ExpenseReport::query()->first();
+        $this->assertNotNull($report);
+        $this->assertSame($from, $report->period_from->toDateString());
+        $this->assertSame($to, $report->period_to->toDateString());
+    }
+
+    public function test_difference_to_receive_is_persisted_without_computed_difference(): void
+    {
+        $user = User::factory()->create();
+        [$from, $to] = ExpenseReportDefaults::currentWeekMonSat();
+        $payload = $this->validPayload($from, $to);
+        $payload['difference_to_receive'] = 125.5;
+
+        $this->actingAs($user)
+            ->post(route('expenses.store'), $payload)
+            ->assertRedirect();
+
+        $report = ExpenseReport::query()->first();
+        $this->assertNotNull($report);
+        $this->assertSame('125.50', (string) $report->difference_to_receive);
+        $this->assertArrayNotHasKey('difference', $report->computed_totals ?? []);
     }
 
     /**

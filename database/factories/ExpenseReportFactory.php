@@ -32,18 +32,13 @@ class ExpenseReportFactory extends Factory
             'period_to' => $to,
             'initial_advance' => ExpenseReportDefaults::INITIAL_ADVANCE,
             'advance_b' => null,
+            'difference_to_receive' => null,
             'car' => 'Sandero',
             'license_plate' => 'ABC1D23',
             'rate_per_km' => null,
             'expense_reason' => 'Visitas na cidade.',
             'grid' => $grid,
-            'computed_totals' => array_merge($totals, [
-                'difference' => ExpenseWeeklyReportMath::difference(
-                    $totals['grand_total'],
-                    ExpenseReportDefaults::INITIAL_ADVANCE,
-                    null,
-                ),
-            ]),
+            'computed_totals' => $totals,
         ];
     }
 }

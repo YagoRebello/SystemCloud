@@ -131,9 +131,7 @@
             </div>
             <div>
                 <label class="mb-1 block text-xs font-medium text-slate-600">Diferença a receber/devolver</label>
-                <div class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-semibold" data-difference>
-                    {{ \App\Support\ExpenseMoneyFormat::brSigned((float) ($computed['difference'] ?? 0)) }}
-                </div>
+                <input type="number" step="0.01" name="difference_to_receive" value="{{ old('difference_to_receive', $report?->difference_to_receive ?? '') }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="Opcional">
             </div>
         </div>
 

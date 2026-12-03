@@ -33,7 +33,7 @@
                         </td>
                         <td class="px-4 py-3">{{ $report->collaborator }}</td>
                         <td class="px-4 py-3 text-right">{{ \App\Support\ExpenseMoneyFormat::br((float) ($computed['grand_total'] ?? 0)) }}</td>
-                        <td class="px-4 py-3 text-right">{{ \App\Support\ExpenseMoneyFormat::brSigned((float) ($computed['difference'] ?? 0)) }}</td>
+                        <td class="px-4 py-3 text-right">{{ \App\Support\ExpenseMoneyFormat::br($report->difference_to_receive) }}</td>
                         <td class="px-4 py-3 text-right">
                             <div class="inline-flex flex-wrap justify-end gap-2">
                                 <a href="{{ route('expenses.edit', $report) }}" class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs text-slate-700">Editar</a>
