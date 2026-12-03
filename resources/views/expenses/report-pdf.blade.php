@@ -5,16 +5,16 @@
     <title>Relatório de despesas</title>
     <style>
         @page {
-            margin: 15mm 10mm 12mm 10mm;
+            margin: 8mm 8mm 6mm 8mm;
             size: A4 landscape;
         }
         * { box-sizing: border-box; }
         body {
             font-family: DejaVu Sans, sans-serif;
-            font-size: 9px;
+            font-size: 8px;
             color: #000;
             margin: 0;
-            line-height: 1.25;
+            line-height: 1.15;
         }
         table.sheet {
             border-collapse: collapse;
@@ -24,14 +24,14 @@
         table.sheet td,
         table.sheet th {
             border: 1px solid #000;
-            padding: 4px 5px;
+            padding: 2px 3px;
             vertical-align: middle;
         }
         .title-row td {
             text-align: center;
             font-weight: bold;
-            font-size: 12px;
-            padding: 7px 5px;
+            font-size: 11px;
+            padding: 4px 3px;
             text-transform: uppercase;
             letter-spacing: 0.02em;
         }
@@ -46,31 +46,33 @@
         .section-title td {
             text-align: center;
             font-weight: bold;
-            font-size: 9px;
-            padding: 5px;
+            font-size: 8px;
+            padding: 2px 3px;
             background-color: #f3f3f3;
         }
         .note-row td {
             background-color: #d9d9d9;
-            font-size: 7.5px;
+            font-size: 6.5px;
             font-style: italic;
             text-align: center;
-            padding: 5px 8px;
+            padding: 2px 4px;
+            line-height: 1.2;
         }
         .total-row td {
             font-weight: bold;
             background-color: #f0f0f0;
         }
+        tbody.sheet-footer tr {
+            page-break-inside: avoid;
+        }
         .motivo-row td {
             vertical-align: top;
-            padding: 6px 8px;
-            min-height: 40px;
+            padding: 3px 5px;
         }
         .motivo-body {
-            display: block;
-            min-height: 32px;
-            margin-top: 4px;
+            display: inline;
             font-weight: normal;
+            word-wrap: break-word;
         }
         .signature-row td {
             border-left: 1px solid #000;
@@ -78,19 +80,23 @@
             border-bottom: 1px solid #000;
             border-top: none;
             text-align: center;
-            padding: 14px 8px 10px;
-            font-size: 9px;
+            padding: 2px 8px 5px;
+            font-size: 8px;
         }
         .signature-line {
             display: inline-block;
-            width: 45%;
-            margin-top: 28px;
+            width: 40%;
+            margin-top: 12px;
             border-top: 1px solid #000;
-            padding-top: 4px;
+            padding-top: 2px;
         }
-        .day-head { font-weight: bold; font-size: 9px; }
-        .day-date { font-weight: normal; font-size: 7px; color: #333; }
-        .empty-row td { height: 18px; }
+        .day-head { font-weight: bold; font-size: 8px; }
+        .day-date { font-weight: normal; font-size: 6.5px; color: #333; }
+        .empty-row td {
+            height: 10px;
+            padding-top: 1px;
+            padding-bottom: 1px;
+        }
     </style>
 </head>
 @php
@@ -216,28 +222,30 @@
             @endforeach
             <td class="money">{{ ExpenseMoneyFormat::brTotal((float) ($computed['grand_total'] ?? 0)) }}</td>
         </tr>
-        <tr class="note-row">
-            <td colspan="8">
-                *Preencher a linha Adiantamento (B) com o valor (A) Adiantamento inicial, apenas no caso de desligamento.
-            </td>
-        </tr>
-        <tr>
-            <td colspan="2" class="label-col">(B) Adiantamento:</td>
-            <td colspan="2" class="money">{{ ExpenseMoneyFormat::br($report->advance_b) }}</td>
-            <td colspan="2" class="label-col">Diferença a Receber/Devolver:</td>
-            <td colspan="2" class="money">{{ ExpenseMoneyFormat::br($report->difference_to_receive) }}</td>
-        </tr>
-        <tr class="motivo-row">
-            <td colspan="8">
-                <span class="header-label">(9) Motivo da despesa:</span>
-                <span class="motivo-body">{{ $report->expense_reason ?: ' ' }}</span>
-            </td>
-        </tr>
-        <tr class="signature-row">
-            <td colspan="8">
-                <span class="signature-line">Assinatura</span>
-            </td>
-        </tr>
+        <tbody class="sheet-footer">
+            <tr class="note-row">
+                <td colspan="8">
+                    *Preencher a linha Adiantamento (B) com o valor (A) Adiantamento inicial, apenas no caso de desligamento.
+                </td>
+            </tr>
+            <tr>
+                <td colspan="2" class="label-col">(B) Adiantamento:</td>
+                <td colspan="2" class="money">{{ ExpenseMoneyFormat::br($report->advance_b) }}</td>
+                <td colspan="2" class="label-col">Diferença a Receber/Devolver:</td>
+                <td colspan="2" class="money">{{ ExpenseMoneyFormat::br($report->difference_to_receive) }}</td>
+            </tr>
+            <tr class="motivo-row">
+                <td colspan="8">
+                    <span class="header-label">(9) Motivo da despesa:</span>
+                    <span class="motivo-body">{{ $report->expense_reason ?: ' ' }}</span>
+                </td>
+            </tr>
+            <tr class="signature-row">
+                <td colspan="8">
+                    <span class="signature-line">Assinatura</span>
+                </td>
+            </tr>
+        </tbody>
     </table>
 </body>
 </html>
