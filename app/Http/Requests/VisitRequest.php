@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Enums\VisitStatus;
 use App\Support\VisitCustomerFields;
 use App\Support\VisitMarketShares;
+use Carbon\Carbon;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -24,6 +25,17 @@ class VisitRequest extends FormRequest
             }
         }
         $this->merge(['customer' => $customer]);
+
+        if ($this->filled('visited_at')) {
+            $timezone = $this->string('client_timezone')->toString() ?: config('app.timezone', 'UTC');
+
+            try {
+                $local = Carbon::parse($this->input('visited_at'), $timezone);
+                $this->merge(['visited_at' => $local->utc()->format('Y-m-d H:i:s')]);
+            } catch (\Throwable) {
+                // validation will fail on invalid date
+            }
+        }
     }
 
     public function rules(): array
@@ -37,6 +49,7 @@ class VisitRequest extends FormRequest
             'attended_by' => ['nullable', 'string', 'max:255'],
             'notes' => ['nullable', 'string'],
             'skip_reason' => ['nullable', 'string', 'max:255'],
+            'client_timezone' => ['nullable', 'string', 'max:64'],
         ];
 
         foreach (VisitCustomerFields::ATTRIBUTES as $field) {

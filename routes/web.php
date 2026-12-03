@@ -62,12 +62,14 @@ Route::middleware('auth')->group(function () {
     Route::get('/visits', [VisitController::class, 'index'])->name('visits.index');
     Route::get('/visits/customers/search', [VisitController::class, 'searchCustomers'])->name('visits.customers.search');
     Route::get('/visits/customers/{customer}/json', [VisitController::class, 'customerJson'])->name('visits.customers.json');
-    Route::get('/visits/export/excel', [VisitController::class, 'exportExcel'])->name('visits.export.excel');
-    Route::get('/visits/export/pdf', [VisitController::class, 'exportPdf'])->name('visits.export.pdf');
+    Route::get('/visits/export/ids', [VisitController::class, 'exportIds'])->name('visits.export.ids');
+    Route::post('/visits/export/excel', [VisitController::class, 'exportExcel'])->name('visits.export.excel');
+    Route::post('/visits/export/pdf', [VisitController::class, 'exportPdf'])->name('visits.export.pdf');
     Route::get('/visits/create', [VisitController::class, 'create'])->name('visits.create');
     Route::post('/visits', [VisitController::class, 'store'])->name('visits.store');
     Route::get('/visits/{visit}/edit', [VisitController::class, 'edit'])->name('visits.edit');
     Route::patch('/visits/{visit}', [VisitController::class, 'update'])->name('visits.update');
+    Route::delete('/visits/{visit}', [VisitController::class, 'destroy'])->name('visits.destroy');
 
     Route::get('/settings', [SettingsController::class, 'edit'])->name('settings.edit');
     Route::patch('/settings', [SettingsController::class, 'update'])->name('settings.update');

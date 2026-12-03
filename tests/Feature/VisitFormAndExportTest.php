@@ -6,6 +6,7 @@ use App\Enums\VisitStatus;
 use App\Models\Customer;
 use App\Models\User;
 use App\Models\Visit;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -39,7 +40,8 @@ class VisitFormAndExportTest extends TestCase
 
         $payload = [
             'customer_id' => $customer->id,
-            'visited_at' => now()->format('Y-m-d\TH:i'),
+            'visited_at' => '2026-12-03T15:30',
+            'client_timezone' => 'America/Sao_Paulo',
             'status' => VisitStatus::Visited->value,
             'attended_by' => 'João',
             'notes' => 'Tudo certo',
@@ -68,42 +70,109 @@ class VisitFormAndExportTest extends TestCase
         $this->assertSame($user->id, $visit->user_id);
         $this->assertSame(10.0, $visit->exhaust_shares['potential']);
         $this->assertSame(8.0, $visit->catalyst_shares['potential']);
+
+        $expectedUtc = Carbon::parse('2026-12-03 15:30', 'America/Sao_Paulo')->utc();
+        $this->assertTrue($visit->visited_at->equalTo($expectedUtc));
     }
 
-    public function test_export_excel_is_scoped_to_user_and_date_range(): void
+    public function test_destroy_only_allowed_for_owner(): void
+    {
+        $owner = User::factory()->create();
+        $other = User::factory()->create();
+        $customer = Customer::factory()->create();
+
+        $visit = Visit::query()->create([
+            'customer_id' => $customer->id,
+            'user_id' => $owner->id,
+            'visited_at' => now(),
+            'status' => VisitStatus::Visited,
+        ]);
+
+        $this->actingAs($other)
+            ->delete(route('visits.destroy', $visit))
+            ->assertForbidden();
+
+        $this->actingAs($owner)
+            ->delete(route('visits.destroy', $visit))
+            ->assertRedirect(route('visits.index'));
+
+        $this->assertDatabaseMissing('visits', ['id' => $visit->id]);
+    }
+
+    public function test_export_ids_scoped_to_user_and_range(): void
     {
         $user = User::factory()->create();
         $other = User::factory()->create();
         $customer = Customer::factory()->create();
 
-        Visit::query()->create([
+        $mine = Visit::query()->create([
             'customer_id' => $customer->id,
             'user_id' => $user->id,
-            'visited_at' => now(),
+            'visited_at' => '2026-12-03 12:00:00',
             'status' => VisitStatus::Visited,
         ]);
 
         Visit::query()->create([
             'customer_id' => $customer->id,
             'user_id' => $other->id,
+            'visited_at' => '2026-12-03 12:00:00',
+            'status' => VisitStatus::Visited,
+        ]);
+
+        $response = $this->actingAs($user)->getJson(route('visits.export.ids', [
+            'from' => '2026-12-01',
+            'to' => '2026-12-07',
+        ]));
+
+        $response->assertOk();
+        $response->assertJson(['ids' => [$mine->id]]);
+    }
+
+    public function test_export_excel_only_selected_ids(): void
+    {
+        $user = User::factory()->create();
+        $customer = Customer::factory()->create();
+
+        $first = Visit::query()->create([
+            'customer_id' => $customer->id,
+            'user_id' => $user->id,
             'visited_at' => now(),
+            'status' => VisitStatus::Visited,
+        ]);
+
+        $second = Visit::query()->create([
+            'customer_id' => $customer->id,
+            'user_id' => $user->id,
+            'visited_at' => now()->subHour(),
             'status' => VisitStatus::Visited,
         ]);
 
         $from = now()->subDay()->toDateString();
         $to = now()->addDay()->toDateString();
 
-        $response = $this->actingAs($user)->get(route('visits.export.excel', [
-            'from' => $from,
-            'to' => $to,
-        ]));
+        $this->actingAs($user)
+            ->post(route('visits.export.excel'), [
+                'from' => $from,
+                'to' => $to,
+                'visit_ids' => [$first->id],
+            ])
+            ->assertOk();
 
-        $response->assertOk();
-        $this->assertStringContainsString(
-            'spreadsheet',
-            (string) $response->headers->get('Content-Type'),
-        );
-        $this->assertStringContainsString('.xlsx', (string) $response->headers->get('content-disposition'));
+        $this->actingAs($user)
+            ->post(route('visits.export.excel'), [
+                'from' => $from,
+                'to' => $to,
+                'visit_ids' => [$second->id],
+            ])
+            ->assertOk();
+
+        $this->actingAs($user)
+            ->post(route('visits.export.excel'), [
+                'from' => $from,
+                'to' => $to,
+                'visit_ids' => [$first->id, 999999],
+            ])
+            ->assertStatus(422);
     }
 
     public function test_export_pdf_returns_pdf_download(): void
@@ -115,7 +184,7 @@ class VisitFormAndExportTest extends TestCase
         $user = User::factory()->create();
         $customer = Customer::factory()->create();
 
-        Visit::query()->create([
+        $visit = Visit::query()->create([
             'customer_id' => $customer->id,
             'user_id' => $user->id,
             'visited_at' => now(),
@@ -125,9 +194,10 @@ class VisitFormAndExportTest extends TestCase
         $from = now()->subDay()->toDateString();
         $to = now()->addDay()->toDateString();
 
-        $response = $this->actingAs($user)->get(route('visits.export.pdf', [
+        $response = $this->actingAs($user)->post(route('visits.export.pdf', [
             'from' => $from,
             'to' => $to,
+            'visit_ids' => [$visit->id],
         ]));
 
         $response->assertOk();

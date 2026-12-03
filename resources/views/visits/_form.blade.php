@@ -83,15 +83,18 @@
         </div>
     </section>
 
-    <section class="space-y-3">
+    <section class="space-y-3" data-visit-datetime-form>
         <h2 class="text-sm font-semibold text-slate-800">Visita</h2>
+        <input type="hidden" name="client_timezone" value="" data-client-timezone>
         <div class="grid gap-4 md:grid-cols-2">
             <div>
                 <label class="mb-1 block text-sm font-medium">Data e hora</label>
                 <input
                     type="datetime-local"
                     name="visited_at"
-                    value="{{ old('visited_at', optional($visit?->visited_at)->format('Y-m-d\TH:i') ?? now()->format('Y-m-d\TH:i')) }}"
+                    value="{{ old('visited_at') }}"
+                    @if ($visit?->visited_at) data-utc-iso="{{ $visit->visited_at->toIso8601String() }}" @endif
+                    data-visited-at-input
                     required
                     class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
                 >
@@ -108,7 +111,7 @@
         </div>
         <div>
             <label class="mb-1 block text-sm font-medium">Quem atendeu</label>
-            <input name="attended_by" value="{{ old('attended_by', $visit?->attended_by) }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+            <input name="attended_by" data-attended-by-input value="{{ old('attended_by', $visit?->attended_by ?? $prefillCustomer?->seller_name) }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
         </div>
         <div>
             <label class="mb-1 block text-sm font-medium">Motivo (se não visitado)</label>

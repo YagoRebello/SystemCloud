@@ -1,5 +1,9 @@
 @php
     use App\Support\VisitMarketShares;
+    use Illuminate\Support\Collection;
+
+    /** @var Collection<int, \App\Models\Visit> $visits */
+    $statusCounts = $visits->groupBy(fn ($v) => $v->status->value)->map->count();
 @endphp
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -7,72 +11,104 @@
     <meta charset="utf-8">
     <title>Relatório de visitas</title>
     <style>
-        body { font-family: DejaVu Sans, sans-serif; font-size: 9px; color: #111; }
-        h1 { text-align: center; font-size: 14px; margin: 0 0 8px; }
-        .meta { margin-bottom: 10px; }
-        table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-        th, td { border: 1px solid #333; padding: 3px 2px; text-align: center; vertical-align: middle; word-wrap: break-word; }
-        th { font-weight: bold; background: #f8fafc; }
-        .yellow { background: #ffff00; }
-        .gray { background: #e7e6e6; }
-        .left { text-align: left; }
-        .obs { text-align: left; font-size: 8px; }
+        body { font-family: DejaVu Sans, sans-serif; font-size: 10px; color: #1e293b; margin: 28px; line-height: 1.45; }
+        h1 { font-size: 18px; margin: 0 0 4px; color: #0f172a; }
+        h2 { font-size: 12px; margin: 20px 0 8px; color: #334155; border-bottom: 1px solid #cbd5e1; padding-bottom: 4px; }
+        h3 { font-size: 11px; margin: 0 0 6px; color: #0f172a; }
+        .meta { margin-bottom: 16px; color: #475569; }
+        .meta strong { color: #0f172a; }
+        .summary { background: #f8fafc; border: 1px solid #e2e8f0; padding: 10px 12px; margin-bottom: 20px; border-radius: 4px; }
+        .summary p { margin: 0 0 4px; }
+        .visit-card { border: 1px solid #e2e8f0; margin-bottom: 14px; padding: 12px 14px; page-break-inside: avoid; }
+        .visit-head { display: table; width: 100%; margin-bottom: 8px; }
+        .visit-head .left { font-weight: bold; font-size: 11px; }
+        .visit-head .right { text-align: right; color: #64748b; font-size: 9px; }
+        .grid { width: 100%; margin-bottom: 8px; }
+        .grid td { padding: 2px 6px 2px 0; vertical-align: top; }
+        .label { color: #64748b; width: 90px; }
+        table.shares { width: 100%; border-collapse: collapse; margin: 6px 0 8px; font-size: 9px; }
+        table.shares th, table.shares td { border: 1px solid #e2e8f0; padding: 4px 6px; text-align: left; }
+        table.shares th { background: #f1f5f9; font-weight: bold; }
+        .notes { margin-top: 6px; padding: 8px; background: #fafafa; border-left: 3px solid #94a3b8; font-size: 9px; }
+        .footer { margin-top: 24px; font-size: 8px; color: #94a3b8; text-align: center; }
     </style>
 </head>
 <body>
-    <h1>RELATÓRIO DE VISITAS - SEMANAL</h1>
-    <p class="meta"><strong>NOME:</strong> {{ $user->name }} &nbsp;&nbsp; <strong>DATA:</strong> {{ $from->format('d/m/Y') }} a {{ $to->format('d/m/Y') }}</p>
+    <h1>Relatório de visitas</h1>
+    <p class="meta">
+        <strong>Promotor:</strong> {{ $user->name }} &nbsp;|&nbsp;
+        <strong>Período:</strong> {{ $from->timezone('America/Sao_Paulo')->format('d/m/Y') }} a {{ $to->timezone('America/Sao_Paulo')->format('d/m/Y') }}
+        &nbsp;|&nbsp;
+        <strong>Gerado em:</strong> {{ $generatedAt->format('d/m/Y H:i') }}
+    </p>
 
-    <table>
-        <thead>
-            <tr>
-                <th rowspan="2">Seq</th>
-                <th rowspan="2">DATA</th>
-                <th rowspan="2">CÓDIGO</th>
-                <th rowspan="2">PDV VISITADO</th>
-                <th rowspan="2">CIDADE</th>
-                <th rowspan="2">CONTATO</th>
-                <th rowspan="2">QUEM ATENDE?</th>
-                <th rowspan="2">STATUS</th>
-                <th colspan="{{ count(VisitMarketShares::EXHAUST_KEYS) }}">Escapamentos (%)</th>
-                <th colspan="{{ count(VisitMarketShares::CATALYST_KEYS) }}">Catalisador (%)</th>
-                <th rowspan="2">OBSERVAÇÃO</th>
-            </tr>
-            <tr>
-                @foreach (VisitMarketShares::EXHAUST_LABELS as $key => $label)
-                    <th class="{{ $key === 'potential' ? 'yellow' : '' }}">{{ $label }}</th>
-                @endforeach
-                @foreach (VisitMarketShares::CATALYST_LABELS as $key => $label)
-                    <th class="{{ $key === 'potential' ? 'yellow' : '' }}">{{ $label }}</th>
-                @endforeach
-            </tr>
-        </thead>
-        <tbody>
-            @forelse ($visits as $index => $visit)
-                @php $customer = $visit->customer; @endphp
+    <div class="summary">
+        <p><strong>{{ $visits->count() }}</strong> visita(s) neste relatório</p>
+        @foreach ($statusCounts as $statusValue => $count)
+            @php $status = \App\Enums\VisitStatus::from($statusValue); @endphp
+            <p>{{ $status->label() }}: {{ $count }}</p>
+        @endforeach
+    </div>
+
+    @foreach ($visits as $index => $visit)
+        @php $customer = $visit->customer; @endphp
+        <div class="visit-card">
+            <div class="visit-head">
+                <div class="left">{{ $index + 1 }}. {{ $customer->displayName() }} @if ($customer->code) ({{ $customer->code }}) @endif</div>
+                <div class="right">{{ $visit->visited_at->timezone('America/Sao_Paulo')->format('d/m/Y H:i') }} — {{ $visit->status->label() }}</div>
+            </div>
+
+            <table class="grid">
                 <tr>
-                    <td>{{ $index + 1 }}</td>
-                    <td>{{ $visit->visited_at->timezone('America/Sao_Paulo')->format('d/m/Y') }}</td>
-                    <td>{{ $customer->code }}</td>
-                    <td class="gray left">{{ $customer->displayName() }}</td>
-                    <td class="gray">{{ $customer->city }}</td>
-                    <td>{{ $customer->contact_name }}</td>
-                    <td class="gray">{{ $visit->attended_by }}</td>
-                    <td>{{ $visit->status->label() }}</td>
+                    <td class="label">Cidade</td>
+                    <td>{{ $customer->city ?: '—' }}</td>
+                    <td class="label">Contato</td>
+                    <td>{{ $customer->contact_name ?: '—' }}</td>
+                </tr>
+                <tr>
+                    <td class="label">Quem atendeu</td>
+                    <td colspan="3">{{ $visit->attended_by ?: '—' }}</td>
+                </tr>
+            </table>
+
+            <h3>Escapamentos (%)</h3>
+            <table class="shares">
+                <tr>
+                    @foreach (VisitMarketShares::EXHAUST_LABELS as $key => $label)
+                        <th>{{ $label }}</th>
+                    @endforeach
+                </tr>
+                <tr>
                     @foreach (VisitMarketShares::EXHAUST_KEYS as $key)
-                        <td>{{ VisitMarketShares::shareValue($visit->exhaust_shares, $key) ?? '' }}</td>
+                        <td>{{ VisitMarketShares::shareValue($visit->exhaust_shares, $key) ?? '—' }}</td>
                     @endforeach
-                    @foreach (VisitMarketShares::CATALYST_KEYS as $key)
-                        <td>{{ VisitMarketShares::shareValue($visit->catalyst_shares, $key) ?? '' }}</td>
-                    @endforeach
-                    <td class="obs">{{ $visit->notes }}</td>
                 </tr>
-            @empty
+            </table>
+
+            <h3>Catalisador (%)</h3>
+            <table class="shares">
                 <tr>
-                    <td colspan="24">Nenhuma visita no período.</td>
+                    @foreach (VisitMarketShares::CATALYST_LABELS as $key => $label)
+                        <th>{{ $label }}</th>
+                    @endforeach
                 </tr>
-            @endforelse
-        </tbody>
-    </table>
+                <tr>
+                    @foreach (VisitMarketShares::CATALYST_KEYS as $key)
+                        <td>{{ VisitMarketShares::shareValue($visit->catalyst_shares, $key) ?? '—' }}</td>
+                    @endforeach
+                </tr>
+            </table>
+
+            @if (filled($visit->notes))
+                <div class="notes"><strong>Observações:</strong> {{ $visit->notes }}</div>
+            @endif
+        </div>
+    @endforeach
+
+    @if ($visits->isEmpty())
+        <p>Nenhuma visita selecionada.</p>
+    @endif
+
+    <p class="footer">System Cloud — relatório gerado automaticamente</p>
 </body>
 </html>

@@ -13,6 +13,8 @@ export default defineConfig({
                 'resources/js/route-plan-ui.js',
                 'resources/js/customers-index.js',
                 'resources/js/visit-customer-picker.js',
+                'resources/js/visit-form-datetime.js',
+                'resources/js/visits-index.js',
             ],
             refresh: true,
             fonts: [

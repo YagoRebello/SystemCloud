@@ -11,5 +11,5 @@
 @endsection
 
 @push('scripts')
-    @vite('resources/js/visit-customer-picker.js')
+    @vite(['resources/js/visit-customer-picker.js', 'resources/js/visit-form-datetime.js'])
 @endpush

@@ -32,6 +32,11 @@ function applyCustomer(root, customer, codeSelect, nameSelect, idInput) {
     idInput.value = customer.id;
     fillCustomerFields(root, customer);
     setSelectOptions(codeSelect, nameSelect, [customer], customer.id);
+
+    const attendedBy = root.querySelector('[data-attended-by-input]');
+    if (attendedBy && customer.seller_name) {
+        attendedBy.value = String(customer.seller_name);
+    }
 }
 
 export function mountVisitCustomerPicker(root) {

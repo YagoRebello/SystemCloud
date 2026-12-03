@@ -120,7 +120,7 @@ class VisitWeeklyReportExport
         foreach ($visits as $visit) {
             $customer = $visit->customer;
             $sheet->setCellValue("A{$row}", $seq);
-            $sheet->setCellValue("B{$row}", $visit->visited_at->timezone('America/Sao_Paulo')->format('d/m/Y'));
+            $sheet->setCellValue("B{$row}", $visit->visited_at->timezone('America/Sao_Paulo')->format('d/m/Y H:i'));
             $sheet->setCellValue("C{$row}", $customer->code);
             $sheet->setCellValue("D{$row}", $customer->displayName());
             $sheet->setCellValue("E{$row}", $customer->city);
@@ -147,6 +147,7 @@ class VisitWeeklyReportExport
             }
 
             $sheet->setCellValue("W{$row}", $visit->notes);
+            $sheet->getStyle("W{$row}")->getAlignment()->setWrapText(true)->setVertical(Alignment::VERTICAL_TOP);
 
             $row++;
             $seq++;
@@ -170,9 +171,20 @@ class VisitWeeklyReportExport
             $sheet->getStyle("G{$dataStart}:G{$lastRow}")->getFill()->setFillType($gray)->getStartColor()->setRGB('E7E6E6');
         }
 
-        foreach (range('A', 'W') as $column) {
+        foreach (range('A', 'H') as $column) {
             $sheet->getColumnDimension($column)->setAutoSize(true);
         }
-        $sheet->getColumnDimension('W')->setWidth(40);
+        foreach (range('I', 'V') as $column) {
+            $sheet->getColumnDimension($column)->setWidth(9);
+        }
+        $sheet->getColumnDimension('W')->setWidth(22);
+        $sheet->getColumnDimension('W')->setAutoSize(false);
+
+        if ($lastRow >= $dataStart) {
+            $sheet->getStyle("W{$dataStart}:W{$lastRow}")
+                ->getAlignment()
+                ->setWrapText(true)
+                ->setVertical(Alignment::VERTICAL_TOP);
+        }
     }
 }
