@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\GeocodeStatus;
 use App\Models\Customer;
 
 class CustomerGeocodeBatchService
@@ -16,14 +17,7 @@ class CustomerGeocodeBatchService
         $batchSize = max(1, $batchSize);
 
         $query = Customer::query()
-            ->where(function ($inner) {
-                $inner->whereNull('latitude')->orWhereNull('longitude');
-            })
-            ->where(function ($inner) {
-                $inner->whereNotNull('address')
-                    ->orWhereNotNull('city')
-                    ->orWhereNotNull('zip_code');
-            })
+            ->needsGeocode()
             ->orderBy('id');
 
         $total = (clone $query)->count();
@@ -36,9 +30,11 @@ class CustomerGeocodeBatchService
         foreach ($customers as $customer) {
             $outcome = $geocoder->geocodeCustomer($customer);
 
-            if ($outcome['success']) {
+            if ($outcome['success'] && ! ($outcome['skipped'] ?? false)) {
                 $batch['success']++;
-            } elseif (str_contains($outcome['message'], 'sem endereço')) {
+            } elseif (($outcome['status'] ?? null) === GeocodeStatus::Insufficient) {
+                $batch['skipped']++;
+            } elseif ($outcome['skipped'] ?? false) {
                 $batch['skipped']++;
             } else {
                 $batch['failed']++;

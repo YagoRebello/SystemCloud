@@ -3,7 +3,9 @@
 namespace App\Models;
 
 use App\Enums\CustomerStatus;
+use App\Enums\GeocodeStatus;
 use App\Enums\VisitStatus;
+use App\Support\CustomerAddressGeocodeHash;
 use App\Support\CustomerCode;
 use App\Support\NavigationLinks;
 use App\Support\SaoPauloZone;
@@ -39,6 +41,10 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'visit_status',
     'latitude',
     'longitude',
+    'geocode_status',
+    'geocode_message',
+    'geocoded_at',
+    'address_geocode_hash',
 ])]
 class Customer extends Model
 {
@@ -52,6 +58,8 @@ class Customer extends Model
             'visit_status' => VisitStatus::class,
             'latitude' => 'float',
             'longitude' => 'float',
+            'geocode_status' => GeocodeStatus::class,
+            'geocoded_at' => 'datetime',
         ];
     }
 
@@ -267,5 +275,56 @@ class Customer extends Model
     public function scopeLocated(Builder $query): Builder
     {
         return $query->whereNotNull('latitude')->whereNotNull('longitude');
+    }
+
+    public function scopeNeedsGeocode(Builder $query, bool $includeFailed = false): Builder
+    {
+        $statuses = [GeocodeStatus::Pending];
+        if ($includeFailed) {
+            $statuses[] = GeocodeStatus::Failed;
+        }
+
+        return $query->whereIn('geocode_status', $statuses);
+    }
+
+    public function computeAddressGeocodeHash(): string
+    {
+        return CustomerAddressGeocodeHash::compute($this);
+    }
+
+    public function hasGeocodableAddress(): bool
+    {
+        return CustomerAddressGeocodeHash::hasGeocodableAddress($this);
+    }
+
+    public function markGeocodePendingForAddressChange(): void
+    {
+        $this->forceFill([
+            'geocode_status' => GeocodeStatus::Pending,
+            'geocode_message' => null,
+            'latitude' => null,
+            'longitude' => null,
+            'geocoded_at' => null,
+            'address_geocode_hash' => $this->computeAddressGeocodeHash(),
+        ]);
+    }
+
+    /**
+     * @return Builder<Customer>
+     */
+    public function scopeWithDistanceKm(Builder $query, float $lat, float $lng): Builder
+    {
+        $earthKm = 6371;
+
+        return $query->select('customers.*')
+            ->selectRaw(
+                "CASE WHEN latitude IS NOT NULL AND longitude IS NOT NULL THEN (
+                    {$earthKm} * acos(least(1, greatest(-1,
+                        cos(radians(?)) * cos(radians(latitude)) * cos(radians(longitude) - radians(?))
+                        + sin(radians(?)) * sin(radians(latitude))
+                    )))
+                ) ELSE NULL END AS distance_km",
+                [$lat, $lng, $lat],
+            );
     }
 }

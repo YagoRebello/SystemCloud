@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Enums\CustomerStatus;
+use App\Enums\GeocodeStatus;
 use App\Enums\VisitStatus;
 use App\Models\Customer;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -38,6 +39,7 @@ class CustomerFactory extends Factory
             'visit_status' => VisitStatus::Pending,
             'latitude' => null,
             'longitude' => null,
+            'geocode_status' => GeocodeStatus::Pending,
         ];
     }
 
@@ -46,6 +48,16 @@ class CustomerFactory extends Factory
         return $this->state(fn () => [
             'latitude' => -23.5505 + fake()->randomFloat(4, -0.1, 0.1),
             'longitude' => -46.6333 + fake()->randomFloat(4, -0.1, 0.1),
+            'geocode_status' => GeocodeStatus::Located,
+        ]);
+    }
+
+    public function geocodePending(): static
+    {
+        return $this->state(fn () => [
+            'latitude' => null,
+            'longitude' => null,
+            'geocode_status' => GeocodeStatus::Pending,
         ]);
     }
 }

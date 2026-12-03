@@ -45,6 +45,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/nearby', [NearbyController::class, 'index'])->name('nearby.index');
 
     Route::get('/geocode/batch', [CustomerGeocodeController::class, 'batch'])->name('geocode.batch');
+    Route::get('/geocode/status', [CustomerGeocodeController::class, 'status'])->name('geocode.status');
+    Route::post('/geocode/start', [CustomerGeocodeController::class, 'start'])->name('geocode.start');
+    Route::post('/geocode/reprocess-pending', [CustomerGeocodeController::class, 'reprocessPending'])->name('geocode.reprocess');
     Route::post('/geocode/batch', [CustomerGeocodeController::class, 'runBatch'])->name('geocode.batch.run');
     Route::post('/customers/{customer}/geocode', [CustomerGeocodeController::class, 'geocodeOne'])->name('customers.geocode');
 

@@ -14,7 +14,13 @@ class CustomerController extends Controller
 {
     public function index(Request $request): View
     {
-        $customers = Customer::query()
+        $lat = $request->filled('lat') ? (float) $request->input('lat') : null;
+        $lng = $request->filled('lng') ? (float) $request->input('lng') : null;
+        $hasGeo = $lat !== null && $lng !== null;
+        $radius = $request->filled('radius') ? (float) $request->input('radius') : null;
+        $sortDistance = $request->string('sort')->toString() === 'distance';
+
+        $query = Customer::query()
             ->search($request->string('q')->toString())
             ->when($request->filled('city'), fn ($query) => $query->where('city', $request->string('city')))
             ->when($request->filled('neighborhood'), fn ($query) => $query->where('neighborhood', $request->string('neighborhood')))
@@ -23,18 +29,40 @@ class CustomerController extends Controller
             ->when($request->filled('visit_status'), fn ($query) => $query->where('visit_status', $request->string('visit_status')))
             ->when($request->boolean('without_location'), fn ($query) => $query->where(function ($inner) {
                 $inner->whereNull('latitude')->orWhereNull('longitude');
-            }))
-            ->orderByRaw("COALESCE(trade_name, legal_name, code)")
-            ->paginate(20)
-            ->withQueryString();
+            }));
+
+        if ($hasGeo) {
+            $query->withDistanceKm($lat, $lng);
+
+            if ($radius !== null && $radius > 0) {
+                $query->whereNotNull('latitude')
+                    ->whereNotNull('longitude')
+                    ->havingRaw('distance_km <= ?', [$radius]);
+            }
+
+            if ($sortDistance) {
+                $query->orderByRaw('distance_km IS NULL')
+                    ->orderBy('distance_km');
+            } else {
+                $query->orderByRaw('COALESCE(trade_name, legal_name, code)');
+            }
+        } else {
+            $query->orderByRaw('COALESCE(trade_name, legal_name, code)');
+        }
 
         return view('customers.index', [
-            'customers' => $customers,
+            'customers' => $query->paginate(20)->withQueryString(),
             'cities' => Customer::query()->whereNotNull('city')->distinct()->orderBy('city')->pluck('city'),
             'neighborhoods' => Customer::query()->whereNotNull('neighborhood')->distinct()->orderBy('neighborhood')->pluck('neighborhood'),
             'regions' => Customer::query()->whereNotNull('region')->distinct()->orderBy('region')->pluck('region'),
             'statuses' => CustomerStatus::cases(),
             'visitStatuses' => VisitStatus::cases(),
+            'lat' => $lat,
+            'lng' => $lng,
+            'hasGeo' => $hasGeo,
+            'radius' => $radius,
+            'sortDistance' => $sortDistance,
+            'radiusOptions' => [5, 10, 20, 50],
         ]);
     }
 

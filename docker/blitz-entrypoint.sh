@@ -76,4 +76,10 @@ fi
 php artisan storage:link --force >/dev/null 2>&1 || true
 php artisan optimize:clear --ansi >/dev/null 2>&1 || true
 
+echo "Iniciando worker de filas (QUEUE_CONNECTION=${QUEUE_CONNECTION:-database})…"
+php artisan queue:work database --queue=default,geocode --sleep=1 --tries=3 --timeout=120 --max-jobs=1000 &
+QUEUE_WORKER_PID=$!
+
+trap 'kill "$QUEUE_WORKER_PID" 2>/dev/null || true' EXIT TERM INT
+
 exec php artisan serve --host=0.0.0.0 --port="$PORT"
