@@ -4,18 +4,93 @@
     <meta charset="utf-8">
     <title>Relatório de despesas</title>
     <style>
-        @page { margin: 12mm 10mm; }
-        body { font-family: DejaVu Sans, sans-serif; font-size: 8.5px; color: #000; margin: 0; }
-        table { border-collapse: collapse; width: 100%; }
-        td, th { border: 1px solid #000; padding: 3px 4px; vertical-align: middle; }
-        .no-border { border: none !important; }
-        .title { text-align: center; font-weight: bold; font-size: 11px; padding: 6px; border: 2px solid #000; }
-        .label { font-weight: bold; text-align: left; }
+        @page {
+            margin: 15mm 10mm 12mm 10mm;
+            size: A4 landscape;
+        }
+        * { box-sizing: border-box; }
+        body {
+            font-family: DejaVu Sans, sans-serif;
+            font-size: 9px;
+            color: #000;
+            margin: 0;
+            line-height: 1.25;
+        }
+        table.sheet {
+            border-collapse: collapse;
+            width: 100%;
+            border: 1px solid #000;
+        }
+        table.sheet td,
+        table.sheet th {
+            border: 1px solid #000;
+            padding: 4px 5px;
+            vertical-align: middle;
+        }
+        .title-row td {
+            text-align: center;
+            font-weight: bold;
+            font-size: 12px;
+            padding: 7px 5px;
+            text-transform: uppercase;
+            letter-spacing: 0.02em;
+        }
+        .header-label { font-weight: bold; white-space: nowrap; }
+        .header-value { font-weight: normal; }
         .money { text-align: center; white-space: nowrap; }
-        .section { font-weight: bold; text-align: left; background: #f5f5f5; }
-        .note { background: #d9d9d9; font-size: 7.5px; font-style: italic; text-align: center; }
-        .total-row { font-weight: bold; background: #f0f0f0; }
-        .outer { border: 2px solid #000; }
+        .label-col {
+            text-align: left;
+            font-weight: bold;
+            width: 20%;
+        }
+        .section-title td {
+            text-align: center;
+            font-weight: bold;
+            font-size: 9px;
+            padding: 5px;
+            background-color: #f3f3f3;
+        }
+        .note-row td {
+            background-color: #d9d9d9;
+            font-size: 7.5px;
+            font-style: italic;
+            text-align: center;
+            padding: 5px 8px;
+        }
+        .total-row td {
+            font-weight: bold;
+            background-color: #f0f0f0;
+        }
+        .motivo-row td {
+            vertical-align: top;
+            padding: 6px 8px;
+            min-height: 40px;
+        }
+        .motivo-body {
+            display: block;
+            min-height: 32px;
+            margin-top: 4px;
+            font-weight: normal;
+        }
+        .signature-row td {
+            border-left: 1px solid #000;
+            border-right: 1px solid #000;
+            border-bottom: 1px solid #000;
+            border-top: none;
+            text-align: center;
+            padding: 14px 8px 10px;
+            font-size: 9px;
+        }
+        .signature-line {
+            display: inline-block;
+            width: 45%;
+            margin-top: 28px;
+            border-top: 1px solid #000;
+            padding-top: 4px;
+        }
+        .day-head { font-weight: bold; font-size: 9px; }
+        .day-date { font-weight: normal; font-size: 7px; color: #333; }
+        .empty-row td { height: 18px; }
     </style>
 </head>
 @php
@@ -31,58 +106,79 @@
     $dailyTotals = $computed['daily_totals'] ?? [];
 @endphp
 <body>
-    <table class="outer">
-        <tr>
-            <td colspan="8" class="title no-border" style="border-bottom: 1px solid #000;">RELATÓRIO DE DESPESAS - (SEMANAL)</td>
+    <table class="sheet">
+        <tr class="title-row">
+            <td colspan="8">Relatório de despesas</td>
         </tr>
         <tr>
-            <td colspan="5" class="no-border" style="border-right: 1px solid #000;">
-                <strong>(1) Colaborador/Prestador:</strong> {{ $report->collaborator }}
+            <td colspan="5">
+                <span class="header-label">(1) Colaborador/Prestador:</span>
+                <span class="header-value">{{ $report->collaborator }}</span>
             </td>
-            <td colspan="3" class="no-border">
-                <strong>(A) Adiantamento Inicial:</strong> {{ ExpenseMoneyFormat::br((float) $report->initial_advance) }}
-            </td>
-        </tr>
-        <tr>
-            <td colspan="4" class="no-border" style="border-right: 1px solid #000;">
-                <strong>(2) Tomador/Empresa contratante:</strong> {{ $report->company }}
-            </td>
-            <td colspan="4" class="no-border">
-                <strong>(4) Cargo/Serviço:</strong> {{ $report->job_title }}
+            <td colspan="3" class="money">
+                <span class="header-label">(A) Adiantamento Inicial:</span>
+                {{ ExpenseMoneyFormat::br((float) $report->initial_advance) }}
             </td>
         </tr>
         <tr>
-            <td colspan="8" class="no-border">
-                <strong>(3) Período:</strong>
-                De: {{ $report->period_from->format('d/m/Y') }}
-                &nbsp;&nbsp; Até: {{ $report->period_to->format('d/m/Y') }}
+            <td colspan="4">
+                <span class="header-label">(2) Tomador/Empresa contr.:</span>
+                <span class="header-value">{{ $report->company ?: ' ' }}</span>
+            </td>
+            <td colspan="4">
+                <span class="header-label">(4) Cargo/Serviço:</span>
+                <span class="header-value">{{ $report->job_title }}</span>
             </td>
         </tr>
         <tr>
-            <th class="label" style="width: 22%;">(5) Data:</th>
+            <td colspan="8">
+                <span class="header-label">(3) Período:</span>
+                <span class="header-value">
+                    De: {{ $report->period_from->format('d/m/Y') }}
+                    &nbsp;&nbsp;&nbsp;
+                    Até: {{ $report->period_to->format('d/m/Y') }}
+                </span>
+            </td>
+        </tr>
+        <tr>
+            <th class="label-col">
+                <span class="header-label">(5) Data:</span>
+            </th>
             @foreach ($dayLabels as $i => $label)
-                <th class="money" style="width: 9%;">
-                    {{ $label }}<br>
-                    <span style="font-weight: normal; font-size: 7px;">{{ $dayDates[$days[$i]]->format('d/m/Y') }}</span>
+                <th class="money">
+                    <div class="day-head">{{ $label }}</div>
+                    <div class="day-date">{{ $dayDates[$days[$i]]->format('d/m/Y') }}</div>
                 </th>
             @endforeach
-            <th class="money" style="width: 11%;">TOTAL</th>
+            <th class="money day-head">TOTAL</th>
         </tr>
         @foreach ($mainLines as $index => $line)
-            <tr>
-                <td class="label">{{ $line['label'] !== '' ? $line['label'] : ' ' }}</td>
+            <tr class="{{ $line['label'] === '' ? 'empty-row' : '' }}">
+                <td class="label-col" style="font-weight: {{ $line['label'] !== '' ? 'bold' : 'normal' }};">
+                    @if ($line['label'] !== '')
+                        {{ $line['label'] }}
+                    @else
+                        &#160;
+                    @endif
+                </td>
                 @foreach ($days as $day)
                     <td class="money">{{ ExpenseMoneyFormat::br($line['days'][$day] ?? null) }}</td>
                 @endforeach
                 <td class="money">{{ ExpenseMoneyFormat::br((float) ($mainTotals[$index] ?? 0)) }}</td>
             </tr>
         @endforeach
-        <tr>
-            <td colspan="8" class="section">Despesas Com Veículo da Empresa</td>
+        <tr class="section-title">
+            <td colspan="8">Despesas Com Veículo da Empresa</td>
         </tr>
         @foreach ($vehicleLines as $index => $line)
-            <tr>
-                <td class="label">{{ $line['label'] !== '' ? $line['label'] : ' ' }}</td>
+            <tr class="{{ $line['label'] === '' ? 'empty-row' : '' }}">
+                <td class="label-col" style="font-weight: {{ $line['label'] !== '' ? 'bold' : 'normal' }};">
+                    @if ($line['label'] !== '')
+                        {{ $line['label'] }}
+                    @else
+                        &#160;
+                    @endif
+                </td>
                 @foreach ($days as $day)
                     <td class="money">{{ ExpenseMoneyFormat::br($line['days'][$day] ?? null) }}</td>
                 @endforeach
@@ -90,52 +186,56 @@
             </tr>
         @endforeach
         <tr>
-            <td colspan="4" class="no-border" style="border-right: 1px solid #000;">
-                <strong>(6) Carro:</strong> {{ $report->car ?: ' ' }}
+            <td colspan="4">
+                <span class="header-label">(6) Carro:</span>
+                <span class="header-value">{{ $report->car ?: ' ' }}</span>
             </td>
-            <td colspan="4" class="no-border">
-                <strong>(7) Placa:</strong> {{ $report->license_plate ?: ' ' }}
+            <td colspan="4">
+                <span class="header-label">(7) Placa:</span>
+                <span class="header-value">{{ $report->license_plate ?: ' ' }}</span>
             </td>
         </tr>
         <tr>
-            <td class="label">KMs rodados</td>
+            <td class="label-col">KMs rodados</td>
             @foreach ($days as $day)
                 <td class="money">{{ ExpenseMoneyFormat::km($kmByDay[$day] ?? null) }}</td>
             @endforeach
             <td class="money">-</td>
         </tr>
         <tr>
-            <td class="label">(8) R$ por KMs</td>
+            <td class="label-col">(8) R$ por KMs</td>
             @foreach ($days as $day)
                 <td class="money">{{ ExpenseMoneyFormat::br($rateByDay[$day] ?? null) }}</td>
             @endforeach
             <td class="money">{{ ExpenseMoneyFormat::br((float) ($computed['rate_line_total'] ?? 0)) }}</td>
         </tr>
         <tr class="total-row">
-            <td class="label">Total Geral</td>
+            <td class="label-col">Total Geral</td>
             @foreach ($days as $day)
-                <td class="money">{{ ExpenseMoneyFormat::br((float) ($dailyTotals[$day] ?? 0)) }}</td>
+                <td class="money">{{ ExpenseMoneyFormat::brTotal((float) ($dailyTotals[$day] ?? 0)) }}</td>
             @endforeach
-            <td class="money">{{ ExpenseMoneyFormat::br((float) ($computed['grand_total'] ?? 0)) }}</td>
+            <td class="money">{{ ExpenseMoneyFormat::brTotal((float) ($computed['grand_total'] ?? 0)) }}</td>
         </tr>
-        <tr>
-            <td colspan="8" class="note no-border" style="border: 1px solid #000;">
+        <tr class="note-row">
+            <td colspan="8">
                 *Preencher a linha Adiantamento (B) com o valor (A) Adiantamento inicial, apenas no caso de desligamento.
             </td>
         </tr>
         <tr>
-            <td colspan="5" class="label no-border" style="border-right: 1px solid #000;">
-                <strong>(B) Adiantamento:</strong> {{ ExpenseMoneyFormat::br($report->advance_b) }}
-            </td>
-            <td colspan="3" class="label no-border">
-                <strong>Diferença a Receber/Devolver:</strong>
-                {{ ExpenseMoneyFormat::br($report->difference_to_receive) }}
+            <td colspan="2" class="label-col">(B) Adiantamento:</td>
+            <td colspan="2" class="money">{{ ExpenseMoneyFormat::br($report->advance_b) }}</td>
+            <td colspan="2" class="label-col">Diferença a Receber/Devolver:</td>
+            <td colspan="2" class="money">{{ ExpenseMoneyFormat::br($report->difference_to_receive) }}</td>
+        </tr>
+        <tr class="motivo-row">
+            <td colspan="8">
+                <span class="header-label">(9) Motivo da despesa:</span>
+                <span class="motivo-body">{{ $report->expense_reason ?: ' ' }}</span>
             </td>
         </tr>
-        <tr>
-            <td colspan="8" class="no-border" style="padding-top: 8px;">
-                <strong>(9) Motivo da despesa:</strong><br>
-                <span style="display: block; min-height: 36px; margin-top: 4px;">{{ $report->expense_reason ?: ' ' }}</span>
+        <tr class="signature-row">
+            <td colspan="8">
+                <span class="signature-line">Assinatura</span>
             </td>
         </tr>
     </table>

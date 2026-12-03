@@ -6,8 +6,18 @@ class ExpenseMoneyFormat
 {
     public static function br(?float $amount): string
     {
-        if ($amount === null || $amount === 0.0) {
+        if ($amount === null || abs($amount) < 0.001) {
             return 'R$ -';
+        }
+
+        return 'R$ '.number_format($amount, 2, ',', '.');
+    }
+
+    /** Totals row in PDF: zero displays as R$ 0,00 */
+    public static function brTotal(?float $amount): string
+    {
+        if ($amount === null) {
+            return 'R$ 0,00';
         }
 
         return 'R$ '.number_format($amount, 2, ',', '.');

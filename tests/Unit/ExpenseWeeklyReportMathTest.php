@@ -32,4 +32,10 @@ class ExpenseWeeklyReportMathTest extends TestCase
         $this->assertSame('R$ -', ExpenseMoneyFormat::br(null));
         $this->assertSame('R$ 1.234,56', ExpenseMoneyFormat::br(1234.56));
     }
+
+    public function test_money_format_total_shows_zero(): void
+    {
+        $this->assertSame('R$ 0,00', ExpenseMoneyFormat::brTotal(0.0));
+        $this->assertSame('R$ 0,00', ExpenseMoneyFormat::brTotal(null));
+    }
 }
