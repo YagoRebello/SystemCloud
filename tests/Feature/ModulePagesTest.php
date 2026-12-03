@@ -19,19 +19,25 @@ class ModulePagesTest extends TestCase
             'customers.index',
             'customers.create',
             'imports.excel.create',
-            'imports.kml.create',
             'map.index',
             'nearby.index',
             'routes.index',
             'visits.index',
             'visits.create',
             'settings.edit',
-            'map-points.index',
             'geocode.batch',
         ];
 
         foreach ($routes as $name) {
             $this->actingAs($user)->get(route($name))->assertOk();
         }
+    }
+
+    public function test_kml_and_map_point_routes_are_not_public(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->get('/imports/kml')->assertNotFound();
+        $this->actingAs($user)->get('/map-points')->assertNotFound();
     }
 }

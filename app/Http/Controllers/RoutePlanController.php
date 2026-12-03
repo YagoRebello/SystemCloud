@@ -36,10 +36,7 @@ class RoutePlanController extends Controller
             ->first();
 
         if ($plan) {
-            $plan->load(['stops.customer.latestMapPoint']);
-            foreach ($plan->stops as $stop) {
-                $stop->customer?->applyEffectiveCoordinates();
-            }
+            $plan->load(['stops.customer']);
         }
 
         $lat = $request->filled('lat') ? (float) $request->input('lat') : null;
@@ -67,15 +64,10 @@ class RoutePlanController extends Controller
                 ->values();
         }
 
-        $mapStops = $plan
-            ? $plan->stops->map(fn ($stop) => [
-                'lat' => $stop->customer?->latitude,
-                'lng' => $stop->customer?->longitude,
-                'name' => $stop->customer?->displayName(),
-                'position' => $stop->position,
-                'neighborhood' => $stop->customer?->neighborhood,
-                'suspect' => $this->isSuspectCoordinate($stop->customer, $plan->stops),
-            ])->values()
+        $stopSuspect = $plan
+            ? $plan->stops->mapWithKeys(fn (RouteStop $stop) => [
+                $stop->id => $this->isSuspectCoordinate($stop->customer, $plan->stops),
+            ])
             : collect();
 
         return view('routes.index', [
@@ -83,7 +75,7 @@ class RoutePlanController extends Controller
             'available' => $available,
             'unlocated' => $unlocated,
             'routeError' => session('route_error'),
-            'mapStops' => $mapStops,
+            'stopSuspect' => $stopSuspect,
             'cities' => Customer::query()->whereNotNull('city')->distinct()->orderBy('city')->pluck('city'),
             'neighborhoods' => Customer::query()->whereNotNull('neighborhood')->distinct()->orderBy('neighborhood')->pluck('neighborhood'),
             'regions' => collect(SaoPauloZone::standardZones())
@@ -115,16 +107,14 @@ class RoutePlanController extends Controller
         ]);
 
         $customers = Customer::query()
-            ->with('latestMapPoint')
             ->whereIn('id', $data['customer_ids'])
             ->get()
-            ->each(fn (Customer $customer) => $customer->applyEffectiveCoordinates())
             ->filter(fn (Customer $customer) => $customer->hasCoordinates())
             ->values();
 
         if ($customers->isEmpty()) {
             return back()
-                ->withErrors(['customer_ids' => 'Nenhum cliente selecionado possui coordenadas (cadastro ou ponto KML).'])
+                ->withErrors(['customer_ids' => 'Nenhum cliente selecionado possui coordenadas no cadastro. Use geocodificar no endereço.'])
                 ->withInput();
         }
         [$lat, $lng] = $this->resolveRouteOrigin(
@@ -306,8 +296,7 @@ class RoutePlanController extends Controller
             : null;
 
         $customers = Customer::query()
-            ->with('latestMapPoint')
-            ->withRouteLocation()
+            ->located()
             ->when($request->boolean('pending_only', false), fn ($query) => $query->where('visit_status', VisitStatus::Pending))
             ->when($request->filled('city'), fn ($query) => $query->where('city', $request->string('city')))
             ->when($request->filled('neighborhood'), fn ($query) => $query->where('neighborhood', $request->string('neighborhood')))
@@ -324,9 +313,7 @@ class RoutePlanController extends Controller
             );
         }
 
-        return $customers
-            ->each(fn (Customer $customer) => $customer->applyEffectiveCoordinates())
-            ->values();
+        return $customers->values();
     }
 
     /**

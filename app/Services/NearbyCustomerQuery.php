@@ -18,13 +18,9 @@ class NearbyCustomerQuery
      */
     public function locatedMatches(Request $request, ?float $lat, ?float $lng, float $radius, bool $hasGeo): Collection
     {
-        $query = $this->baseQuery($request)
-            ->with('latestMapPoint')
-            ->withRouteLocation();
-
-        $customers = $query->get()
-            ->each(fn (Customer $customer) => $customer->applyEffectiveCoordinates())
-            ->filter(fn (Customer $customer) => $customer->hasCoordinates())
+        $customers = $this->baseQuery($request)
+            ->located()
+            ->get()
             ->values();
 
         if ($request->filled('region')) {
@@ -61,10 +57,10 @@ class NearbyCustomerQuery
         }
 
         $customers = $this->baseQuery($request)
-            ->with('latestMapPoint')
+            ->where(function ($inner) {
+                $inner->whereNull('latitude')->orWhereNull('longitude');
+            })
             ->get()
-            ->each(fn (Customer $customer) => $customer->applyEffectiveCoordinates())
-            ->filter(fn (Customer $customer) => ! $customer->hasCoordinates())
             ->values();
 
         if ($request->filled('region')) {

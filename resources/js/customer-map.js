@@ -140,7 +140,7 @@ export function mountCustomerMap({ mapId, statusId, endpoint, locatedTotal, filt
             } else {
                 statusEl.textContent = customers.length
                     ? `${customers.length} cliente(s) no mapa — cores por status da visita (veja a legenda).`
-                    : 'Nenhum cliente com coordenadas ainda. Importe um KML ou use a geocodificação em lote.';
+                    : 'Nenhum cliente com coordenadas ainda. Importe a planilha e use a geocodificação em lote.';
             }
 
             if (bounds.length === 1) {

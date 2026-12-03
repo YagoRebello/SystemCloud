@@ -172,40 +172,23 @@ class Customer extends Model
     }
 
     /**
-     * Coordenadas do cadastro ou do último ponto KML vinculado.
-     *
      * @return array{latitude: float, longitude: float}|null
      */
     public function effectiveCoordinates(): ?array
     {
-        if ($this->hasCoordinates()) {
-            return [
-                'latitude' => (float) $this->latitude,
-                'longitude' => (float) $this->longitude,
-            ];
+        if (! $this->hasCoordinates()) {
+            return null;
         }
 
-        $point = $this->relationLoaded('latestMapPoint')
-            ? $this->latestMapPoint
-            : $this->mapPoints()
-                ->whereNotNull('latitude')
-                ->whereNotNull('longitude')
-                ->latest()
-                ->first();
-
-        if ($point?->hasCoordinates()) {
-            return [
-                'latitude' => (float) $point->latitude,
-                'longitude' => (float) $point->longitude,
-            ];
-        }
-
-        return null;
+        return [
+            'latitude' => (float) $this->latitude,
+            'longitude' => (float) $this->longitude,
+        ];
     }
 
     public function hasRouteLocation(): bool
     {
-        return $this->effectiveCoordinates() !== null;
+        return $this->hasCoordinates();
     }
 
     public function applyEffectiveCoordinates(): void
@@ -226,13 +209,7 @@ class Customer extends Model
 
     public function scopeWithRouteLocation(Builder $query): Builder
     {
-        return $query->where(function (Builder $inner) {
-            $inner->where(function (Builder $located) {
-                $located->whereNotNull('latitude')->whereNotNull('longitude');
-            })->orWhereHas('mapPoints', function (Builder $points) {
-                $points->whereNotNull('latitude')->whereNotNull('longitude');
-            });
-        });
+        return $query->located();
     }
 
     public function scopeZipMatches(Builder $query, string $zipFragment): Builder

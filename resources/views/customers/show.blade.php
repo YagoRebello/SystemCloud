@@ -57,14 +57,6 @@
                     <p class="mt-3 text-sm text-slate-600">{{ $customer->notes }}</p>
                 @endif
             </div>
-            <div class="rounded-2xl border border-slate-200 bg-white p-5">
-                <div class="text-sm font-medium">Pontos de mapa</div>
-                @forelse ($customer->mapPoints as $point)
-                    <p class="mt-2 text-sm text-slate-600">{{ $point->name }} @if($point->folder_path)<span class="text-xs text-slate-400">({{ $point->folder_path }})</span>@endif</p>
-                @empty
-                    <p class="mt-2 text-sm text-slate-500">Nenhum ponto KML vinculado.</p>
-                @endforelse
-            </div>
         </div>
     </div>
 

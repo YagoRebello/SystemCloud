@@ -25,7 +25,6 @@
                         ['dashboard', 'Dashboard', 'M3 12l9-9 9 9M5 10v10h5v-6h4v6h5V10'],
                         ['customers.index', 'Clientes', 'M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75'],
                         ['map.index', 'Mapa de clientes', 'M12 21s7-6.2 7-11a7 7 0 10-14 0c0 4.8 7 11 7 11z'],
-                        ['map-points.index', 'Pontos KML', 'M9 20l-5.4-3.7M3 10.5l6-3.5 6 3.5 6-3.5M21 10.5V20l-6 4M3 10.5V20l6 4'],
                         ['nearby.index', 'Clientes próximos', 'M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 1118 0z'],
                         ['routes.index', 'Planejar rota', 'M4 6h16M4 12h10M4 18h7'],
                         ['visits.index', 'Visitas', 'M8 7V3m8 4V3M3 11h18M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z'],

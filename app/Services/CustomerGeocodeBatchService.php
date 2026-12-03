@@ -34,7 +34,6 @@ class CustomerGeocodeBatchService
         $geocoder = app(CustomerGeocodeService::class);
 
         foreach ($customers as $customer) {
-            $customer->loadMissing('latestMapPoint');
             $outcome = $geocoder->geocodeCustomer($customer);
 
             if ($outcome['success']) {
