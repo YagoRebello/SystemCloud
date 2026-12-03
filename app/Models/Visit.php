@@ -15,6 +15,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'attended_by',
     'notes',
     'skip_reason',
+    'exhaust_shares',
+    'catalyst_shares',
 ])]
 class Visit extends Model
 {
@@ -23,6 +25,8 @@ class Visit extends Model
         return [
             'visited_at' => 'datetime',
             'status' => VisitStatus::class,
+            'exhaust_shares' => 'array',
+            'catalyst_shares' => 'array',
         ];
     }
 
