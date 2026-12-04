@@ -35,10 +35,13 @@ class UserController extends Controller
             $data['password'] = $request->validated('password');
         }
 
-        if ($user->isAdmin() && $data['role'] !== UserRole::Admin) {
+        $newRole = $request->enum('role', UserRole::class);
+
+        if ($user->isAdmin() && $newRole === UserRole::Member) {
             $this->abortIfLastAdmin($user);
         }
 
+        $data['role'] = $newRole;
         $user->update($data);
 
         return back()->with('status', 'Usuário atualizado.');
