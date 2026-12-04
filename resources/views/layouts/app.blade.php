@@ -21,16 +21,24 @@
             </div>
             <nav class="flex-1 space-y-1 overflow-y-auto px-3 py-4">
                 @php
-                    $items = [
-                        ['dashboard', 'Dashboard', 'M3 12l9-9 9 9M5 10v10h5v-6h4v6h5V10'],
-                        ['customers.index', 'Clientes', 'M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75'],
-                        ['map.index', 'Mapa de clientes', 'M12 21s7-6.2 7-11a7 7 0 10-14 0c0 4.8 7 11 7 11z'],
-                        ['nearby.index', 'Clientes próximos', 'M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 1118 0z'],
-                        ['routes.index', 'Planejar rota', 'M4 6h16M4 12h10M4 18h7'],
-                        ['visits.index', 'Visitas', 'M8 7V3m8 4V3M3 11h18M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z'],
-                        ['expenses.index', 'Despesas', 'M9 7h6m0 0v10m0-10l-6 6m6-6l6 6'],
-                        ['settings.edit', 'Configurações', 'M12 15a3 3 0 100-6 3 3 0 000 6zM19.4 15a7.9 7.9 0 00.1-2 7.9 7.9 0 00-.1-2l2.1-1.6-2-3.4-2.5 1a8 8 0 00-1.7-1L15 2h-4l-.3 2.6a8 8 0 00-1.7 1l-2.5-1-2 3.4L6.6 9a7.9 7.9 0 00-.1 2 7.9 7.9 0 00.1 2L4.5 14.6l2 3.4 2.5-1a8 8 0 001.7 1L11 22h4l.3-2.6a8 8 0 001.7-1l2.5 1 2-3.4L19.4 15z'],
-                    ];
+                    $user = auth()->user();
+                    $items = $user->isAdmin()
+                        ? [
+                            ['dashboard', 'Dashboard', 'M3 12l9-9 9 9M5 10v10h5v-6h4v6h5V10'],
+                            ['customers.index', 'Clientes', 'M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75'],
+                            ['map.index', 'Mapa de clientes', 'M12 21s7-6.2 7-11a7 7 0 10-14 0c0 4.8 7 11 7 11z'],
+                            ['nearby.index', 'Clientes próximos', 'M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 1118 0z'],
+                            ['routes.index', 'Planejar rota', 'M4 6h16M4 12h10M4 18h7'],
+                            ['visits.index', 'Visitas', 'M8 7V3m8 4V3M3 11h18M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z'],
+                            ['expenses.index', 'Despesas', 'M9 7h6m0 0v10m0-10l-6 6m6-6l6 6'],
+                            ['settings.edit', 'Configurações', 'M12 15a3 3 0 100-6 3 3 0 000 6zM19.4 15a7.9 7.9 0 00.1-2 7.9 7.9 0 00-.1-2l2.1-1.6-2-3.4-2.5 1a8 8 0 00-1.7-1L15 2h-4l-.3 2.6a8 8 0 00-1.7 1l-2.5-1-2 3.4L6.6 9a7.9 7.9 0 00-.1 2 7.9 7.9 0 00.1 2L4.5 14.6l2 3.4 2.5-1a8 8 0 001.7 1L11 22h4l.3-2.6a8 8 0 001.7-1l2.5 1 2-3.4L19.4 15z'],
+                        ]
+                        : [
+                            ['routes.index', 'Planejar rota', 'M4 6h16M4 12h10M4 18h7'],
+                            ['expenses.index', 'Despesas', 'M9 7h6m0 0v10m0-10l-6 6m6-6l6 6'],
+                            ['visits.index', 'Visitas', 'M8 7V3m8 4V3M3 11h18M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z'],
+                            ['settings.edit', 'Configurações', 'M12 15a3 3 0 100-6 3 3 0 000 6zM19.4 15a7.9 7.9 0 00.1-2 7.9 7.9 0 00-.1-2l2.1-1.6-2-3.4-2.5 1a8 8 0 00-1.7-1L15 2h-4l-.3 2.6a8 8 0 00-1.7 1l-2.5-1-2 3.4L6.6 9a7.9 7.9 0 00-.1 2 7.9 7.9 0 00.1 2L4.5 14.6l2 3.4 2.5-1a8 8 0 001.7 1L11 22h4l.3-2.6a8 8 0 001.7-1l2.5 1 2-3.4L19.4 15z'],
+                        ];
                 @endphp
                 @foreach ($items as [$route, $label, $icon])
                     <a href="{{ route($route) }}" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm {{ request()->routeIs(explode('.', $route)[0].'*') ? 'bg-white/10 text-white' : 'text-slate-300 hover:bg-white/5' }}">

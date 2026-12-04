@@ -16,7 +16,7 @@ class VisitFormAndExportTest extends TestCase
 
     public function test_customer_search_finds_by_code_and_name(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->admin()->create();
         $customer = Customer::factory()->create([
             'code' => 'VISIT-001',
             'trade_name' => 'Auto Peças Norte',
@@ -35,7 +35,7 @@ class VisitFormAndExportTest extends TestCase
 
     public function test_store_updates_customer_and_persists_visit_shares(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->admin()->create();
         $customer = Customer::factory()->create(['city' => 'Campinas', 'code' => '1001']);
 
         $payload = [
@@ -77,8 +77,8 @@ class VisitFormAndExportTest extends TestCase
 
     public function test_destroy_only_allowed_for_owner(): void
     {
-        $owner = User::factory()->create();
-        $other = User::factory()->create();
+        $owner = User::factory()->admin()->create();
+        $other = User::factory()->admin()->create();
         $customer = Customer::factory()->create();
 
         $visit = Visit::query()->create([
@@ -101,8 +101,8 @@ class VisitFormAndExportTest extends TestCase
 
     public function test_export_ids_scoped_to_user_and_range(): void
     {
-        $user = User::factory()->create();
-        $other = User::factory()->create();
+        $user = User::factory()->admin()->create();
+        $other = User::factory()->admin()->create();
         $customer = Customer::factory()->create();
 
         $mine = Visit::query()->create([
@@ -130,7 +130,7 @@ class VisitFormAndExportTest extends TestCase
 
     public function test_export_excel_only_selected_ids(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->admin()->create();
         $customer = Customer::factory()->create();
 
         $first = Visit::query()->create([
@@ -181,7 +181,7 @@ class VisitFormAndExportTest extends TestCase
             $this->markTestSkipped('DomPDF não instalado neste ambiente.');
         }
 
-        $user = User::factory()->create();
+        $user = User::factory()->admin()->create();
         $customer = Customer::factory()->create();
 
         $visit = Visit::query()->create([
@@ -206,7 +206,7 @@ class VisitFormAndExportTest extends TestCase
 
     public function test_index_filters_by_customer_code(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->admin()->create();
         $customerA = Customer::factory()->create([
             'code' => 'FILT-A-100',
             'trade_name' => 'Cliente Alfa',
@@ -245,7 +245,7 @@ class VisitFormAndExportTest extends TestCase
 
     public function test_update_redirects_to_list_page_containing_visit(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->admin()->create();
         $customer = Customer::factory()->create([
             'code' => 'PAGE-VISIT',
             'legal_name' => 'Empresa Paginação',
@@ -299,7 +299,7 @@ class VisitFormAndExportTest extends TestCase
 
     public function test_update_defaults_timezone_to_sao_paulo_when_missing(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->admin()->create();
         $customer = Customer::factory()->create(['code' => 'TZ-001', 'legal_name' => 'TZ Co', 'trade_name' => 'TZ Co']);
 
         $visit = Visit::query()->create([
@@ -331,7 +331,7 @@ class VisitFormAndExportTest extends TestCase
 
     public function test_index_filters_visit_date_in_sao_paulo_timezone(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->admin()->create();
         $customer = Customer::factory()->create([
             'code' => 'NOITE-SP',
             'trade_name' => 'Cliente Noite SP',
@@ -359,7 +359,7 @@ class VisitFormAndExportTest extends TestCase
 
     public function test_index_lists_customer_code(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->admin()->create();
         $customer = Customer::factory()->create([
             'code' => 'LIST-0099',
             'trade_name' => 'Loja Centro',
@@ -381,7 +381,7 @@ class VisitFormAndExportTest extends TestCase
 
     public function test_update_clears_status_filter_when_status_changes(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->admin()->create();
         $customer = Customer::factory()->create([
             'code' => 'STATUS-FLTR',
             'legal_name' => 'Status Filter Co',
@@ -430,7 +430,7 @@ class VisitFormAndExportTest extends TestCase
 
     public function test_update_keeps_visited_at_when_resubmitted_as_utc_string(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->admin()->create();
         $customer = Customer::factory()->create([
             'code' => 'UTC-RT',
             'legal_name' => 'UTC Round Trip',

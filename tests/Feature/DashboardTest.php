@@ -15,7 +15,7 @@ class DashboardTest extends TestCase
 
     public function test_dashboard_shows_real_counts(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->admin()->create();
         Customer::factory()->count(2)->create(['visit_status' => VisitStatus::Pending]);
         Customer::factory()->located()->create(['visit_status' => VisitStatus::Visited]);
 

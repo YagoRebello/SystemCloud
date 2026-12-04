@@ -3,28 +3,41 @@
 namespace App\Http\Controllers;
 
 use App\Enums\NavigatorPreference;
+use App\Enums\UserRole;
+use App\Http\Requests\UpdateProfileRequest;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
-use Illuminate\Validation\Rule;
 
 class SettingsController extends Controller
 {
     public function edit(Request $request): View
     {
+        $user = $request->user();
+
         return view('settings.edit', [
-            'user' => $request->user(),
+            'user' => $user,
             'navigators' => NavigatorPreference::cases(),
+            'roles' => UserRole::cases(),
+            'users' => $user->isAdmin()
+                ? User::query()->orderBy('name')->get()
+                : collect(),
         ]);
     }
 
-    public function update(Request $request): RedirectResponse
+    public function update(UpdateProfileRequest $request): RedirectResponse
     {
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'preferred_navigator' => ['required', Rule::enum(NavigatorPreference::class)],
-            'default_radius_km' => ['required', 'integer', 'min:1', 'max:50'],
+        $data = $request->safe()->only([
+            'name',
+            'email',
+            'preferred_navigator',
+            'default_radius_km',
         ]);
+
+        if ($request->filled('password')) {
+            $data['password'] = $request->validated('password');
+        }
 
         $request->user()->update($data);
 

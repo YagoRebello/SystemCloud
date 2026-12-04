@@ -18,7 +18,7 @@ class GeocodePanelTest extends TestCase
     {
         Queue::fake();
 
-        $user = User::factory()->create();
+        $user = User::factory()->admin()->create();
         Customer::factory()->count(2)->create([
             'geocode_status' => GeocodeStatus::Pending,
             'latitude' => null,
@@ -35,7 +35,7 @@ class GeocodePanelTest extends TestCase
 
     public function test_status_json_includes_global_stats(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->admin()->create();
         Customer::factory()->located()->create(['geocode_status' => GeocodeStatus::Located]);
 
         $this->actingAs($user)

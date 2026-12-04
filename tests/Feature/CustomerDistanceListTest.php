@@ -13,7 +13,7 @@ class CustomerDistanceListTest extends TestCase
 
     public function test_customers_index_sorts_by_distance_within_radius(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->admin()->create();
 
         $near = Customer::factory()->create([
             'latitude' => -23.5505,

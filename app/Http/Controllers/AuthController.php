@@ -27,7 +27,11 @@ class AuthController extends Controller
 
         $request->session()->regenerate();
 
-        return redirect()->intended(route('dashboard'));
+        $default = auth()->user()->isAdmin()
+            ? route('dashboard')
+            : route('routes.index');
+
+        return redirect()->intended($default);
     }
 
     public function destroy(Request $request): RedirectResponse

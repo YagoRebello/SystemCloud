@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\VisitCommentRequest;
 use App\Http\Requests\VisitRequest;
 use App\Models\Customer;
 use App\Models\Visit;
@@ -93,6 +94,31 @@ class VisitController extends Controller
         });
 
         return $this->redirectToVisitsIndexAfterChange($request, $visit, 'Visita registrada.');
+    }
+
+    public function show(Request $request, Visit $visit): View
+    {
+        $visit->load('customer');
+
+        return view('visits.show', [
+            'visit' => $visit,
+            'canComment' => $request->user()->isMember(),
+            'canEdit' => $request->user()->isAdmin(),
+        ]);
+    }
+
+    public function comment(VisitCommentRequest $request, Visit $visit): RedirectResponse
+    {
+        $stamp = now()->timezone(VisitReportRow::REPORT_TIMEZONE)->format('d/m/Y H:i');
+        $line = sprintf("\n\n[%s - %s] %s", $stamp, $request->user()->name, $request->validated('comment'));
+
+        $visit->update([
+            'notes' => trim((string) $visit->notes).$line,
+        ]);
+
+        return redirect()
+            ->route('visits.show', $visit)
+            ->with('status', 'Comentário adicionado.');
     }
 
     public function edit(Request $request, Visit $visit): View

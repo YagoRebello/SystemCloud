@@ -12,7 +12,7 @@ class MapPointRemovalTest extends TestCase
 
     public function test_map_point_admin_routes_return_not_found(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->admin()->create();
 
         $this->actingAs($user)->delete('/map-points/1')->assertNotFound();
         $this->actingAs($user)->delete('/map-points', ['source' => 'test.kml'])->assertNotFound();

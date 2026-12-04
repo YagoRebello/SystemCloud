@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Enums\UserRole;
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
@@ -25,6 +26,7 @@ class DatabaseSeeder extends Seeder
                 'email' => 'test@example.com',
                 'email_verified_at' => now(),
                 'password' => 'password',
+                'role' => UserRole::Admin,
                 'remember_token' => Str::random(10),
             ],
         );

@@ -19,7 +19,7 @@ class AuthenticationTest extends TestCase
 
     public function test_users_can_authenticate(): void
     {
-        $user = User::factory()->create([
+        $user = User::factory()->admin()->create([
             'email' => 'auth-test@example.com',
             'password' => 'password',
         ]);
