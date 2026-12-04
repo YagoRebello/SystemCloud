@@ -16,7 +16,7 @@ class ExpenseReportController extends Controller
     public function index(Request $request): View
     {
         $reports = ExpenseReport::query()
-            ->where('user_id', $request->user()->id)
+            ->with('user')
             ->orderByDesc('period_from')
             ->orderByDesc('id')
             ->paginate(20);
@@ -53,7 +53,7 @@ class ExpenseReportController extends Controller
 
     public function edit(Request $request, ExpenseReport $expense): View
     {
-        $this->authorizeReport($request, $expense);
+        $this->authorizeManage($request, $expense);
 
         return view('expenses.edit', [
             'report' => $expense,
@@ -66,7 +66,7 @@ class ExpenseReportController extends Controller
 
     public function update(ExpenseReportRequest $request, ExpenseReport $expense): RedirectResponse
     {
-        $this->authorizeReport($request, $expense);
+        $this->authorizeManage($request, $expense);
 
         $expense->update($request->reportAttributes());
 
@@ -77,7 +77,7 @@ class ExpenseReportController extends Controller
 
     public function destroy(Request $request, ExpenseReport $expense): RedirectResponse
     {
-        $this->authorizeReport($request, $expense);
+        $this->authorizeManage($request, $expense);
 
         $expense->delete();
 
@@ -88,7 +88,7 @@ class ExpenseReportController extends Controller
 
     public function pdf(Request $request, ExpenseReport $expense)
     {
-        $this->authorizeReport($request, $expense);
+        $this->authorizeView($request, $expense);
 
         $dayDates = ExpenseReportDefaults::dayDatesForPeriod($expense->period_from->toDateString());
 
@@ -108,9 +108,19 @@ class ExpenseReportController extends Controller
             ));
     }
 
-    private function authorizeReport(Request $request, ExpenseReport $expense): void
+    private function authorizeManage(Request $request, ExpenseReport $expense): void
     {
-        abort_unless($expense->user_id === $request->user()->id, 403);
+        $user = $request->user();
+
+        abort_unless(
+            $user !== null && ($user->isAdmin() || $expense->user_id === $user->id),
+            403,
+        );
+    }
+
+    private function authorizeView(Request $request, ExpenseReport $expense): void
+    {
+        abort_unless($request->user() !== null, 403);
     }
 
     /**

@@ -7,55 +7,54 @@
 @section('subtitle', $isAdmin ? 'Histórico de visitas registradas' : 'Consulta de visitas (relatório)')
 
 @section('content')
-<div class="min-w-0 w-full" @if ($isAdmin) data-visits-index
+<div class="min-w-0 w-full" data-visits-index
         data-export-ids-url="{{ route('visits.export.ids') }}"
         data-export-excel-url="{{ route('visits.export.excel') }}"
-        data-export-pdf-url="{{ route('visits.export.pdf') }}"
-    @endif>
+        data-export-pdf-url="{{ route('visits.export.pdf') }}">
     @if ($isAdmin)
         <div class="mb-4 flex flex-wrap gap-2">
             <a href="{{ route('visits.create') }}" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white">Registrar visita</a>
         </div>
+    @endif
 
-        <div class="mb-4 rounded-2xl border border-slate-200 bg-white p-4">
-            <h2 class="mb-3 text-sm font-semibold text-slate-800">Exportar relatório semanal</h2>
-            <div class="grid gap-3 md:grid-cols-6">
-                <div class="md:col-span-2">
-                    <label class="mb-1 block text-xs font-medium text-slate-500">Nome</label>
-                    <input type="text" readonly value="{{ auth()->user()->name }}" class="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">
-                </div>
-                <div>
-                    <label class="mb-1 block text-xs font-medium text-slate-500">De</label>
-                    <input type="date" value="{{ request('export_from', $weekFrom) }}" data-export-from class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
-                </div>
-                <div>
-                    <label class="mb-1 block text-xs font-medium text-slate-500">Até</label>
-                    <input type="date" value="{{ request('export_to', $weekTo) }}" data-export-to class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
-                </div>
-                <div class="flex flex-wrap items-end gap-2 md:col-span-2">
-                    <button type="button" data-select-all-period class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800">Selecionar todas no período</button>
-                    <button type="button" data-clear-selection class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-600">Limpar</button>
-                </div>
+    <div class="mb-4 rounded-2xl border border-slate-200 bg-white p-4">
+        <h2 class="mb-3 text-sm font-semibold text-slate-800">Exportar relatório semanal</h2>
+        <div class="grid gap-3 md:grid-cols-6">
+            <div class="md:col-span-2">
+                <label class="mb-1 block text-xs font-medium text-slate-500">Nome</label>
+                <input type="text" readonly value="{{ auth()->user()->name }}" class="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">
             </div>
-            <p class="mt-3 text-xs text-slate-500" data-selection-count>Nenhuma visita selecionada para exportar.</p>
-            <div class="mt-3 flex flex-wrap gap-2">
-                <form method="POST" action="{{ route('visits.export.excel') }}" data-export-form="excel" target="_blank" class="inline">
-                    @csrf
-                    <input type="hidden" name="from" data-export-form-from value="{{ $weekFrom }}">
-                    <input type="hidden" name="to" data-export-form-to value="{{ $weekTo }}">
-                    <div data-visit-id-inputs></div>
-                    <button type="submit" disabled data-export-excel class="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50">Excel</button>
-                </form>
-                <form method="POST" action="{{ route('visits.export.pdf') }}" data-export-form="pdf" target="_blank" class="inline">
-                    @csrf
-                    <input type="hidden" name="from" data-export-form-from value="{{ $weekFrom }}">
-                    <input type="hidden" name="to" data-export-form-to value="{{ $weekTo }}">
-                    <div data-visit-id-inputs></div>
-                    <button type="submit" disabled data-export-pdf class="rounded-lg bg-slate-800 px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50">PDF</button>
-                </form>
+            <div>
+                <label class="mb-1 block text-xs font-medium text-slate-500">De</label>
+                <input type="date" value="{{ request('export_from', $weekFrom) }}" data-export-from class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+            </div>
+            <div>
+                <label class="mb-1 block text-xs font-medium text-slate-500">Até</label>
+                <input type="date" value="{{ request('export_to', $weekTo) }}" data-export-to class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+            </div>
+            <div class="flex flex-wrap items-end gap-2 md:col-span-2">
+                <button type="button" data-select-all-period class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800">Selecionar todas no período</button>
+                <button type="button" data-clear-selection class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-600">Limpar</button>
             </div>
         </div>
-    @endif
+        <p class="mt-3 text-xs text-slate-500" data-selection-count>Nenhuma visita selecionada para exportar.</p>
+        <div class="mt-3 flex flex-wrap gap-2">
+            <form method="POST" action="{{ route('visits.export.excel') }}" data-export-form="excel" target="_blank" class="inline">
+                @csrf
+                <input type="hidden" name="from" data-export-form-from value="{{ $weekFrom }}">
+                <input type="hidden" name="to" data-export-form-to value="{{ $weekTo }}">
+                <div data-visit-id-inputs></div>
+                <button type="submit" disabled data-export-excel class="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50">Excel</button>
+            </form>
+            <form method="POST" action="{{ route('visits.export.pdf') }}" data-export-form="pdf" target="_blank" class="inline">
+                @csrf
+                <input type="hidden" name="from" data-export-form-from value="{{ $weekFrom }}">
+                <input type="hidden" name="to" data-export-form-to value="{{ $weekTo }}">
+                <div data-visit-id-inputs></div>
+                <button type="submit" disabled data-export-pdf class="rounded-lg bg-slate-800 px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50">PDF</button>
+            </form>
+        </div>
+    </div>
 
     <form method="GET" class="mb-4 grid gap-2 rounded-2xl border border-slate-200 bg-white p-4 md:grid-cols-6">
         <select name="status" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
@@ -76,9 +75,7 @@
             <table class="min-w-full text-left text-sm">
                 <thead class="bg-slate-50 text-xs uppercase text-slate-500">
                     <tr>
-                        @if ($isAdmin)
-                            <th class="w-10 px-2 py-2 sm:px-4 sm:py-3"></th>
-                        @endif
+                        <th class="w-10 px-2 py-2 sm:px-4 sm:py-3"></th>
                         <th class="px-2 py-2 sm:px-4 sm:py-3">Data</th>
                         <th class="px-2 py-2 sm:px-4 sm:py-3">Código</th>
                         <th class="px-2 py-2 sm:px-4 sm:py-3">PDV</th>
@@ -94,12 +91,10 @@
                 </thead>
                 <tbody>
                     @forelse ($visits as $visit)
-                        <tr class="border-t border-slate-100 {{ $isAdmin && (int) request('highlight') === $visit->id ? 'bg-amber-50 ring-1 ring-inset ring-amber-200' : '' }}" @if ($isAdmin) data-visit-row data-visit-id="{{ $visit->id }}" @if ((int) request('highlight') === $visit->id) data-visit-highlight @endif @endif>
-                            @if ($isAdmin)
-                                <td class="px-2 py-2 sm:px-4 sm:py-3">
-                                    <input type="checkbox" class="rounded border-slate-300" data-visit-select value="{{ $visit->id }}" aria-label="Selecionar visita">
-                                </td>
-                            @endif
+                        <tr class="border-t border-slate-100 {{ $isAdmin && (int) request('highlight') === $visit->id ? 'bg-amber-50 ring-1 ring-inset ring-amber-200' : '' }}" data-visit-row data-visit-id="{{ $visit->id }}" @if ($isAdmin && (int) request('highlight') === $visit->id) data-visit-highlight @endif>
+                            <td class="px-2 py-2 sm:px-4 sm:py-3">
+                                <input type="checkbox" class="rounded border-slate-300" data-visit-select value="{{ $visit->id }}" aria-label="Selecionar visita">
+                            </td>
                             <td class="whitespace-nowrap px-2 py-2 sm:px-4 sm:py-3">
                                 <time data-visit-datetime data-utc="{{ $visit->visited_at->toIso8601String() }}">{{ $visit->visited_at->toIso8601String() }}</time>
                             </td>
@@ -136,7 +131,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="{{ $isAdmin ? 7 : 9 }}" class="px-4 py-8 text-center text-slate-500">Nenhuma visita encontrada.</td></tr>
+                        <tr><td colspan="{{ $isAdmin ? 8 : 10 }}" class="px-4 py-8 text-center text-slate-500">Nenhuma visita encontrada.</td></tr>
                     @endforelse
                 </tbody>
             </table>
@@ -146,21 +141,6 @@
 </div>
 @endsection
 
-@if ($isAdmin)
-    @push('scripts')
-        @vite('resources/js/visits-index.js')
-    @endpush
-@else
-    @push('scripts')
-        <script>
-            document.querySelectorAll('[data-visit-datetime]').forEach((el) => {
-                const iso = el.dataset.utc;
-                if (!iso) return;
-                const date = new Date(iso);
-                if (!Number.isNaN(date.getTime())) {
-                    el.textContent = date.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-                }
-            });
-        </script>
-    @endpush
-@endif
+@push('scripts')
+    @vite('resources/js/visits-index.js')
+@endpush

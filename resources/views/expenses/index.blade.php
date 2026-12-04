@@ -17,6 +17,7 @@
                 <tr>
                     <th class="px-4 py-3">Período</th>
                     <th class="px-4 py-3">Colaborador</th>
+                    <th class="px-4 py-3">Criado por</th>
                     <th class="px-4 py-3 text-right">Total geral</th>
                     <th class="px-4 py-3 text-right">Diferença</th>
                     <th class="px-4 py-3 text-right">Ações</th>
@@ -32,23 +33,31 @@
                             {{ $report->period_from->format('d/m/Y') }} – {{ $report->period_to->format('d/m/Y') }}
                         </td>
                         <td class="px-4 py-3">{{ $report->collaborator }}</td>
+                        <td class="px-4 py-3 text-slate-700">{{ $report->user?->name ?? '—' }}</td>
                         <td class="px-4 py-3 text-right">{{ \App\Support\ExpenseMoneyFormat::br((float) ($computed['grand_total'] ?? 0)) }}</td>
                         <td class="px-4 py-3 text-right">{{ \App\Support\ExpenseMoneyFormat::br($report->difference_to_receive) }}</td>
                         <td class="px-4 py-3 text-right">
+                            @php
+                                $canManageExpense = auth()->user()->isAdmin() || $report->user_id === auth()->id();
+                            @endphp
                             <div class="inline-flex flex-wrap justify-end gap-2">
-                                <a href="{{ route('expenses.edit', $report) }}" class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs text-slate-700">Editar</a>
+                                @if ($canManageExpense)
+                                    <a href="{{ route('expenses.edit', $report) }}" class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs text-slate-700">Editar</a>
+                                @endif
                                 <a href="{{ route('expenses.pdf', $report) }}" class="rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-medium text-white">PDF</a>
-                                <form method="POST" action="{{ route('expenses.destroy', $report) }}" onsubmit="return confirm('Remover este relatório?')">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="rounded-lg border border-rose-200 px-3 py-1.5 text-xs text-rose-700">Excluir</button>
-                                </form>
+                                @if ($canManageExpense)
+                                    <form method="POST" action="{{ route('expenses.destroy', $report) }}" onsubmit="return confirm('Remover este relatório?')">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="rounded-lg border border-rose-200 px-3 py-1.5 text-xs text-rose-700">Excluir</button>
+                                    </form>
+                                @endif
                             </div>
                         </td>
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="5" class="px-4 py-8 text-center text-slate-500">Nenhum relatório salvo ainda.</td>
+                        <td colspan="6" class="px-4 py-8 text-center text-slate-500">Nenhum relatório salvo ainda.</td>
                     </tr>
                 @endforelse
             </tbody>

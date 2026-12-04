@@ -47,6 +47,9 @@ Route::middleware('auth')->group(function () {
     Route::resource('expenses', ExpenseReportController::class)->except(['show']);
 
     Route::get('/visits', [VisitController::class, 'index'])->name('visits.index');
+    Route::get('/visits/export/ids', [VisitController::class, 'exportIds'])->name('visits.export.ids');
+    Route::post('/visits/export/excel', [VisitController::class, 'exportExcel'])->name('visits.export.excel');
+    Route::post('/visits/export/pdf', [VisitController::class, 'exportPdf'])->name('visits.export.pdf');
     Route::get('/visits/{visit}', [VisitController::class, 'show'])->name('visits.show');
     Route::patch('/visits/{visit}/comment', [VisitController::class, 'comment'])->name('visits.comment');
 
@@ -78,9 +81,6 @@ Route::middleware('auth')->group(function () {
 
         Route::get('/visits/customers/search', [VisitController::class, 'searchCustomers'])->name('visits.customers.search');
         Route::get('/visits/customers/{customer}/json', [VisitController::class, 'customerJson'])->name('visits.customers.json');
-        Route::get('/visits/export/ids', [VisitController::class, 'exportIds'])->name('visits.export.ids');
-        Route::post('/visits/export/excel', [VisitController::class, 'exportExcel'])->name('visits.export.excel');
-        Route::post('/visits/export/pdf', [VisitController::class, 'exportPdf'])->name('visits.export.pdf');
         Route::get('/visits/create', [VisitController::class, 'create'])->name('visits.create');
         Route::post('/visits', [VisitController::class, 'store'])->name('visits.store');
         Route::get('/visits/{visit}/edit', [VisitController::class, 'edit'])->name('visits.edit');

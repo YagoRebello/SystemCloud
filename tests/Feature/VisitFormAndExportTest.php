@@ -99,7 +99,7 @@ class VisitFormAndExportTest extends TestCase
         $this->assertDatabaseMissing('visits', ['id' => $visit->id]);
     }
 
-    public function test_export_ids_scoped_to_user_and_range(): void
+    public function test_export_ids_include_all_visits_in_range(): void
     {
         $user = User::factory()->admin()->create();
         $other = User::factory()->admin()->create();
@@ -112,7 +112,7 @@ class VisitFormAndExportTest extends TestCase
             'status' => VisitStatus::Visited,
         ]);
 
-        Visit::query()->create([
+        $theirs = Visit::query()->create([
             'customer_id' => $customer->id,
             'user_id' => $other->id,
             'visited_at' => '2026-12-03 12:00:00',
@@ -125,7 +125,44 @@ class VisitFormAndExportTest extends TestCase
         ]));
 
         $response->assertOk();
-        $response->assertJson(['ids' => [$mine->id]]);
+        $response->assertJson(['ids' => [$mine->id, $theirs->id]]);
+    }
+
+    public function test_member_can_export_another_users_visit(): void
+    {
+        $member = User::factory()->create(['role' => \App\Enums\UserRole::Member]);
+        $admin = User::factory()->admin()->create();
+        $customer = Customer::factory()->create();
+
+        $visit = Visit::query()->create([
+            'customer_id' => $customer->id,
+            'user_id' => $admin->id,
+            'visited_at' => now(),
+            'status' => VisitStatus::Visited,
+        ]);
+
+        $from = now()->subDay()->toDateString();
+        $to = now()->addDay()->toDateString();
+
+        $this->actingAs($member)
+            ->post(route('visits.export.excel'), [
+                'from' => $from,
+                'to' => $to,
+                'visit_ids' => [$visit->id],
+            ])
+            ->assertOk();
+
+        if (! class_exists(\Barryvdh\DomPDF\Facade\Pdf::class)) {
+            $this->markTestSkipped('DomPDF não instalado neste ambiente.');
+        }
+
+        $this->actingAs($member)
+            ->post(route('visits.export.pdf'), [
+                'from' => $from,
+                'to' => $to,
+                'visit_ids' => [$visit->id],
+            ])
+            ->assertOk();
     }
 
     public function test_export_excel_only_selected_ids(): void

@@ -43,9 +43,9 @@ class ExpenseReportTest extends TestCase
         $this->assertSame(50.0, $report->grid['main_lines'][0]['days']['mon']);
     }
 
-    public function test_other_user_cannot_edit_or_download_pdf(): void
+    public function test_other_user_can_download_pdf_but_not_edit(): void
     {
-        $owner = User::factory()->create();
+        $owner = User::factory()->create(['name' => 'Dono do RDV']);
         $intruder = User::factory()->create();
         $report = ExpenseReport::factory()->for($owner)->create();
 
@@ -55,7 +55,31 @@ class ExpenseReportTest extends TestCase
 
         $this->actingAs($intruder)
             ->get(route('expenses.pdf', $report))
-            ->assertForbidden();
+            ->assertOk();
+    }
+
+    public function test_index_lists_all_reports_with_creator_name(): void
+    {
+        $owner = User::factory()->create(['name' => 'Maria']);
+        $viewer = User::factory()->create();
+        $report = ExpenseReport::factory()->for($owner)->create(['collaborator' => 'RDV Maria']);
+
+        $this->actingAs($viewer)
+            ->get(route('expenses.index'))
+            ->assertOk()
+            ->assertSee('RDV Maria', false)
+            ->assertSee('Maria', false);
+    }
+
+    public function test_admin_can_edit_another_users_report(): void
+    {
+        $owner = User::factory()->create();
+        $admin = User::factory()->admin()->create();
+        $report = ExpenseReport::factory()->for($owner)->create();
+
+        $this->actingAs($admin)
+            ->get(route('expenses.edit', $report))
+            ->assertOk();
     }
 
     public function test_pdf_download_returns_pdf(): void

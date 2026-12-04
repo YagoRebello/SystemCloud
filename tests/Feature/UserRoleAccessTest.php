@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\UserRole;
 use App\Models\Customer;
+use App\Models\ExpenseReport;
 use App\Models\User;
 use App\Models\Visit;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -21,6 +22,24 @@ class UserRoleAccessTest extends TestCase
         $this->actingAs($member)->get(route('routes.index'))->assertOk();
         $this->actingAs($member)->get(route('expenses.index'))->assertOk();
         $this->actingAs($member)->get(route('visits.index'))->assertOk();
+    }
+
+    public function test_member_sees_others_expense_on_index_but_cannot_edit(): void
+    {
+        $member = User::factory()->create(['role' => UserRole::Member]);
+        $admin = User::factory()->admin()->create(['name' => 'Admin Criador']);
+        $report = ExpenseReport::factory()->for($admin)->create(['collaborator' => 'Despesa do admin']);
+
+        $this->actingAs($member)
+            ->get(route('expenses.index'))
+            ->assertOk()
+            ->assertSee('Despesa do admin', false)
+            ->assertSee('Admin Criador', false)
+            ->assertDontSee('Editar', false);
+
+        $this->actingAs($member)
+            ->get(route('expenses.edit', $report))
+            ->assertForbidden();
     }
 
     public function test_member_cannot_access_admin_modules(): void

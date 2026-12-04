@@ -213,7 +213,6 @@ class VisitController extends Controller
         ]));
 
         $ids = Visit::query()
-            ->where('user_id', $request->user()->id)
             ->where('visited_at', '>=', $from)
             ->where('visited_at', '<=', $to)
             ->orderBy('visited_at')
@@ -265,7 +264,6 @@ class VisitController extends Controller
 
         $visits = Visit::query()
             ->with('customer')
-            ->where('user_id', $request->user()->id)
             ->whereIn('id', $requestedIds)
             ->where('visited_at', '>=', $from)
             ->where('visited_at', '<=', $to)
