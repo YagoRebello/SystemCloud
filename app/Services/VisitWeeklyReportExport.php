@@ -2,33 +2,56 @@
 
 namespace App\Services;
 
+use App\Models\Customer;
 use App\Models\User;
 use App\Models\Visit;
 use App\Support\VisitMarketShares;
 use App\Support\VisitReportRow;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
+use PhpOffice\PhpSpreadsheet\IOFactory;
+use PhpOffice\PhpSpreadsheet\Shared\Date;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
-use PhpOffice\PhpSpreadsheet\Style\Alignment;
-use PhpOffice\PhpSpreadsheet\Style\Border;
-use PhpOffice\PhpSpreadsheet\Style\Fill;
-use PhpOffice\PhpSpreadsheet\Worksheet\PageSetup;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class VisitWeeklyReportExport
 {
+    public const TEMPLATE_PATH = 'app/templates/MODELO_RELATORIO_VISITAS.xlsx';
+
+    private const DATA_START_ROW = 6;
+
+    /** @var list<string> */
+    public const EXHAUST_TEMPLATE_KEYS = [
+        'potential',
+        'mastra',
+        'tuper',
+        'scapex',
+        'aman',
+        'pioneiro',
+        'others',
+    ];
+
+    /** @var list<string> Colunas A–H + I–O + P + Q–U + V */
+    private const DATA_COLUMNS = [
+        'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H',
+        'I', 'J', 'K', 'L', 'M', 'N', 'O',
+        'P',
+        'Q', 'R', 'S', 'T', 'U',
+        'V',
+    ];
+
     /**
      * @param  Collection<int, Visit>  $visits
      */
     public function download(User $user, Carbon $from, Carbon $to, Collection $visits): StreamedResponse
     {
-        $spreadsheet = new Spreadsheet;
-        $sheet = $spreadsheet->getActiveSheet();
-        $sheet->setTitle('Visitas');
+        $spreadsheet = $this->loadTemplateSpreadsheet();
+        $sheet = $spreadsheet->getSheetByName('Visitas') ?? $spreadsheet->getActiveSheet();
 
-        $this->buildSheet($sheet, $user, $from, $to, $visits);
+        $this->fillSheet($sheet, $user, $from, $to, $visits);
 
         $filename = sprintf(
             'relatorio-visitas-%s-a-%s.xlsx',
@@ -44,165 +67,135 @@ class VisitWeeklyReportExport
         ]);
     }
 
+    public function templatePath(): string
+    {
+        return storage_path(self::TEMPLATE_PATH);
+    }
+
+    public function loadTemplateSpreadsheet(): Spreadsheet
+    {
+        $path = $this->templatePath();
+        if (! is_readable($path)) {
+            throw new RuntimeException(
+                'Modelo MODELO_RELATORIO_VISITAS.xlsx não encontrado em storage/app/templates.'
+            );
+        }
+
+        return IOFactory::load($path);
+    }
+
     /**
      * @param  Collection<int, Visit>  $visits
      */
-    private function buildSheet(Worksheet $sheet, User $user, Carbon $from, Carbon $to, Collection $visits): void
+    private function fillSheet(Worksheet $sheet, User $user, Carbon $from, Carbon $to, Collection $visits): void
     {
-        $sheet->mergeCells('A1:W1');
-        $sheet->setCellValue('A1', 'RELATÓRIO DE VISITAS - SEMANAL');
-        $sheet->getStyle('A1')->getFont()->setBold(true)->setSize(14);
-        $sheet->getStyle('A1')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+        $tz = VisitReportRow::REPORT_TIMEZONE;
+        $fromSp = $from->copy()->timezone($tz);
+        $toSp = $to->copy()->timezone($tz);
 
-        $sheet->setCellValue('A2', 'NOME:');
         $sheet->setCellValue('B2', $user->name);
-        $sheet->setCellValue('D2', 'DATA:');
-        $sheet->setCellValue('E2', $from->format('d/m/Y').' a '.$to->format('d/m/Y'));
+        $sheet->setCellValue('E2', $fromSp->format('d/m/Y').' a '.$toSp->format('d/m/Y'));
 
-        $headerRow = 4;
-        $subHeaderRow = 5;
-
-        $staticHeaders = [
-            'A' => 'Seq',
-            'B' => 'DATA',
-            'C' => 'CÓDIGO',
-            'D' => 'PDV VISITADO',
-            'E' => 'CIDADE',
-            'F' => 'CONTATO',
-            'G' => 'QUEM ATENDE?',
-            'H' => 'STATUS',
-        ];
-
-        foreach ($staticHeaders as $col => $label) {
-            $sheet->mergeCells("{$col}{$headerRow}:{$col}{$subHeaderRow}");
-            $sheet->setCellValue("{$col}{$headerRow}", $label);
+        $count = $visits->count();
+        if ($count === 0) {
+            return;
         }
 
-        $exhaustStart = 'I';
-        $exhaustEnd = 'Q';
-        $sheet->mergeCells("{$exhaustStart}{$headerRow}:{$exhaustEnd}{$headerRow}");
-        $sheet->setCellValue("{$exhaustStart}{$headerRow}", 'Escapamentos (%)');
-
-        $colIndex = 'I';
-        foreach (VisitMarketShares::EXHAUST_KEYS as $key) {
-            $sheet->setCellValue("{$colIndex}{$subHeaderRow}", VisitMarketShares::EXHAUST_LABELS[$key]);
-            $colIndex++;
+        if ($count > 1) {
+            $sheet->insertNewRowBefore(self::DATA_START_ROW + 1, $count - 1);
         }
 
-        $catalystStart = 'R';
-        $catalystEnd = 'V';
-        $sheet->mergeCells("{$catalystStart}{$headerRow}:{$catalystEnd}{$headerRow}");
-        $sheet->setCellValue("{$catalystStart}{$headerRow}", 'Catalisador (%)');
-
-        $colIndex = 'R';
-        foreach (VisitMarketShares::CATALYST_KEYS as $key) {
-            $sheet->setCellValue("{$colIndex}{$subHeaderRow}", VisitMarketShares::CATALYST_LABELS[$key]);
-            $colIndex++;
-        }
-
-        $sheet->mergeCells("W{$headerRow}:W{$subHeaderRow}");
-        $sheet->setCellValue("W{$headerRow}", 'OBSERVAÇÃO');
-
-        $headerRange = "A{$headerRow}:W{$subHeaderRow}";
-        $sheet->getStyle($headerRange)->getFont()->setBold(true);
-        $sheet->getStyle($headerRange)->getAlignment()
-            ->setHorizontal(Alignment::HORIZONTAL_CENTER)
-            ->setVertical(Alignment::VERTICAL_CENTER)
-            ->setWrapText(true);
-
-        $sheet->getStyle($headerRange)->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN);
-
-        $yellow = Fill::FILL_SOLID;
-        $sheet->getStyle('I5')->getFill()->setFillType($yellow)->getStartColor()->setRGB('FFFF00');
-        $sheet->getStyle('R5')->getFill()->setFillType($yellow)->getStartColor()->setRGB('FFFF00');
-
-        $row = $subHeaderRow + 1;
         $seq = 1;
         foreach ($visits as $visit) {
-            $customer = $visit->customer;
-            $sheet->setCellValue("A{$row}", $seq);
-            $sheet->setCellValue("B{$row}", VisitReportRow::visitDate($visit));
-            $sheet->setCellValue("C{$row}", $customer->code);
-            $sheet->setCellValue("D{$row}", $customer->displayName());
-            $sheet->setCellValue("E{$row}", $customer->city);
-            $sheet->setCellValue("F{$row}", $customer->contact_name);
-            $sheet->setCellValue("G{$row}", VisitReportRow::quemAtende($customer));
-            $sheet->setCellValue("H{$row}", VisitReportRow::statusLabel($visit));
-
-            $colIndex = 'I';
-            foreach (VisitMarketShares::EXHAUST_KEYS as $key) {
-                $value = VisitMarketShares::shareValue($visit->exhaust_shares, $key);
-                if ($value !== null) {
-                    $sheet->setCellValue("{$colIndex}{$row}", $value);
-                }
-                $colIndex++;
+            $row = self::DATA_START_ROW + $seq - 1;
+            if ($row > self::DATA_START_ROW) {
+                $this->duplicateDataRowStyle($sheet, self::DATA_START_ROW, $row);
             }
 
-            $colIndex = 'R';
-            foreach (VisitMarketShares::CATALYST_KEYS as $key) {
-                $value = VisitMarketShares::shareValue($visit->catalyst_shares, $key);
-                if ($value !== null) {
-                    $sheet->setCellValue("{$colIndex}{$row}", $value);
-                }
-                $colIndex++;
-            }
-
-            $sheet->setCellValue("W{$row}", $visit->notes);
-            $sheet->getStyle("W{$row}")->getAlignment()->setWrapText(true)->setVertical(Alignment::VERTICAL_TOP);
-
-            $row++;
+            $this->fillVisitRow($sheet, $row, $seq, $visit);
             $seq++;
         }
 
-        if ($visits->isEmpty()) {
-            $sheet->setCellValue("A{$row}", 'Nenhuma visita no período.');
-            $sheet->mergeCells("A{$row}:W{$row}");
-            $row++;
+        $lastRow = self::DATA_START_ROW + $count - 1;
+        $sheet->getPageSetup()->setPrintArea("A1:V{$lastRow}");
+    }
+
+    private function duplicateDataRowStyle(Worksheet $sheet, int $templateRow, int $targetRow): void
+    {
+        foreach (self::DATA_COLUMNS as $column) {
+            $sheet->duplicateStyle(
+                $sheet->getStyle("{$column}{$templateRow}"),
+                "{$column}{$targetRow}",
+            );
+        }
+    }
+
+    private function fillVisitRow(Worksheet $sheet, int $row, int $seq, Visit $visit): void
+    {
+        $customer = $visit->customer;
+        $notes = (string) ($visit->notes ?? '');
+
+        $sheet->setCellValue("A{$row}", $seq);
+        $sheet->setCellValue(
+            "B{$row}",
+            Date::PHPToExcel(
+                $visit->visited_at
+                    ->timezone(VisitReportRow::REPORT_TIMEZONE)
+                    ->startOfDay()
+                    ->toDateTime(),
+            ),
+        );
+
+        $code = self::numericCustomerCode($customer);
+        if ($code !== null) {
+            $sheet->setCellValue("C{$row}", $code);
         }
 
-        $lastRow = max($row - 1, $subHeaderRow);
-        $dataRange = "A{$headerRow}:W{$lastRow}";
-        $sheet->getStyle($dataRange)->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN);
+        $sheet->setCellValue("D{$row}", mb_substr($customer->displayName(), 0, 20));
+        $sheet->setCellValue("E{$row}", $customer->city);
+        $sheet->setCellValue("F{$row}", $customer->contact_name);
+        $sheet->setCellValue("G{$row}", VisitReportRow::quemAtende($customer));
+        $sheet->setCellValue("H{$row}", VisitReportRow::statusLabel($visit));
 
-        $gray = Fill::FILL_SOLID;
-        $dataStart = $subHeaderRow + 1;
-        if ($lastRow >= $dataStart) {
-            $sheet->getStyle("D{$dataStart}:D{$lastRow}")->getFill()->setFillType($gray)->getStartColor()->setRGB('E7E6E6');
-            $sheet->getStyle("E{$dataStart}:E{$lastRow}")->getFill()->setFillType($gray)->getStartColor()->setRGB('E7E6E6');
-            $sheet->getStyle("G{$dataStart}:G{$lastRow}")->getFill()->setFillType($gray)->getStartColor()->setRGB('E7E6E6');
+        $col = 'I';
+        foreach (self::EXHAUST_TEMPLATE_KEYS as $key) {
+            $this->setShareCell($sheet, "{$col}{$row}", VisitMarketShares::shareValue($visit->exhaust_shares, $key));
+            $col++;
         }
 
-        foreach (range('A', 'H') as $column) {
-            $sheet->getColumnDimension($column)->setAutoSize(true);
-        }
-        foreach (range('I', 'V') as $column) {
-            $sheet->getColumnDimension($column)->setWidth(9);
-        }
-        $sheet->getColumnDimension('W')->setWidth(22);
-        $sheet->getColumnDimension('W')->setAutoSize(false);
-
-        if ($lastRow >= $dataStart) {
-            $sheet->getStyle("W{$dataStart}:W{$lastRow}")
-                ->getAlignment()
-                ->setWrapText(true)
-                ->setVertical(Alignment::VERTICAL_TOP);
+        $col = 'Q';
+        foreach (VisitMarketShares::CATALYST_KEYS as $key) {
+            $this->setShareCell($sheet, "{$col}{$row}", VisitMarketShares::shareValue($visit->catalyst_shares, $key));
+            $col++;
         }
 
-        $pageSetup = $sheet->getPageSetup();
-        $pageSetup->setOrientation(PageSetup::ORIENTATION_LANDSCAPE);
-        $pageSetup->setPaperSize(PageSetup::PAPERSIZE_A4);
-        $pageSetup->setFitToPage(true);
-        $pageSetup->setFitToWidth(1);
-        $pageSetup->setFitToHeight(0);
-        $pageSetup->setPrintArea("A1:W{$lastRow}");
-        $pageSetup->setRowsToRepeatAtTopByStartAndEnd($headerRow, $subHeaderRow);
+        $sheet->setCellValue("V{$row}", $notes);
 
-        $margins = $sheet->getPageMargins();
-        $margins->setTop(0.787);
-        $margins->setBottom(0.787);
-        $margins->setLeft(0.512);
-        $margins->setRight(0.512);
-        $margins->setHeader(0.3);
-        $margins->setFooter(0.3);
+        $obsLen = mb_strlen($notes);
+        $height = $obsLen > 0
+            ? max(15, 15 * (int) ceil($obsLen / 55))
+            : 15;
+        $sheet->getRowDimension($row)->setRowHeight((float) $height);
+    }
+
+    private function setShareCell(Worksheet $sheet, string $coordinate, ?float $value): void
+    {
+        if ($value === null) {
+            $sheet->setCellValue($coordinate, null);
+
+            return;
+        }
+
+        $sheet->setCellValue($coordinate, (int) round($value));
+    }
+
+    public static function numericCustomerCode(Customer $customer): ?int
+    {
+        $code = trim((string) ($customer->code ?? ''));
+        if ($code === '' || ! preg_match('/^\d+$/', $code)) {
+            return null;
+        }
+
+        return (int) $code;
     }
 }
