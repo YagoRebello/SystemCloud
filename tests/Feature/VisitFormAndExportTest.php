@@ -14,6 +14,44 @@ class VisitFormAndExportTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_admin_can_open_visit_create_form(): void
+    {
+        $user = User::factory()->admin()->create();
+
+        $this->actingAs($user)
+            ->get(route('visits.create'))
+            ->assertOk();
+    }
+
+    public function test_member_cannot_open_visit_create_form(): void
+    {
+        $member = User::factory()->create(['role' => \App\Enums\UserRole::Member]);
+
+        $this->actingAs($member)
+            ->get(route('visits.create'))
+            ->assertForbidden();
+    }
+
+    public function test_admin_can_open_visit_show_and_edit(): void
+    {
+        $user = User::factory()->admin()->create();
+        $customer = Customer::factory()->create();
+        $visit = Visit::query()->create([
+            'customer_id' => $customer->id,
+            'user_id' => $user->id,
+            'visited_at' => now(),
+            'status' => VisitStatus::Visited,
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('visits.show', $visit))
+            ->assertOk();
+
+        $this->actingAs($user)
+            ->get(route('visits.edit', $visit))
+            ->assertOk();
+    }
+
     public function test_customer_search_finds_by_code_and_name(): void
     {
         $user = User::factory()->admin()->create();

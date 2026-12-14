@@ -50,8 +50,6 @@ Route::middleware('auth')->group(function () {
     Route::get('/visits/export/ids', [VisitController::class, 'exportIds'])->name('visits.export.ids');
     Route::post('/visits/export/excel', [VisitController::class, 'exportExcel'])->name('visits.export.excel');
     Route::post('/visits/export/pdf', [VisitController::class, 'exportPdf'])->name('visits.export.pdf');
-    Route::get('/visits/{visit}', [VisitController::class, 'show'])->name('visits.show');
-    Route::patch('/visits/{visit}/comment', [VisitController::class, 'comment'])->name('visits.comment');
 
     Route::middleware('admin')->group(function () {
         Route::get('/dashboard', DashboardController::class)->name('dashboard');
@@ -83,12 +81,15 @@ Route::middleware('auth')->group(function () {
         Route::get('/visits/customers/{customer}/json', [VisitController::class, 'customerJson'])->name('visits.customers.json');
         Route::get('/visits/create', [VisitController::class, 'create'])->name('visits.create');
         Route::post('/visits', [VisitController::class, 'store'])->name('visits.store');
-        Route::get('/visits/{visit}/edit', [VisitController::class, 'edit'])->name('visits.edit');
-        Route::patch('/visits/{visit}', [VisitController::class, 'update'])->name('visits.update');
-        Route::delete('/visits/{visit}', [VisitController::class, 'destroy'])->name('visits.destroy');
+        Route::get('/visits/{visit}/edit', [VisitController::class, 'edit'])->whereNumber('visit')->name('visits.edit');
+        Route::patch('/visits/{visit}', [VisitController::class, 'update'])->whereNumber('visit')->name('visits.update');
+        Route::delete('/visits/{visit}', [VisitController::class, 'destroy'])->whereNumber('visit')->name('visits.destroy');
 
         Route::post('/settings/users', [UserController::class, 'store'])->name('settings.users.store');
         Route::patch('/settings/users/{user}', [UserController::class, 'update'])->name('settings.users.update');
         Route::delete('/settings/users/{user}', [UserController::class, 'destroy'])->name('settings.users.destroy');
     });
+
+    Route::get('/visits/{visit}', [VisitController::class, 'show'])->whereNumber('visit')->name('visits.show');
+    Route::patch('/visits/{visit}/comment', [VisitController::class, 'comment'])->whereNumber('visit')->name('visits.comment');
 });
