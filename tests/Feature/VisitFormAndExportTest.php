@@ -14,6 +14,44 @@ class VisitFormAndExportTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_admin_can_open_visit_create_form(): void
+    {
+        $user = User::factory()->admin()->create();
+
+        $this->actingAs($user)
+            ->get(route('visits.create'))
+            ->assertOk();
+    }
+
+    public function test_member_cannot_open_visit_create_form(): void
+    {
+        $member = User::factory()->create(['role' => \App\Enums\UserRole::Member]);
+
+        $this->actingAs($member)
+            ->get(route('visits.create'))
+            ->assertForbidden();
+    }
+
+    public function test_admin_can_open_visit_show_and_edit(): void
+    {
+        $user = User::factory()->admin()->create();
+        $customer = Customer::factory()->create();
+        $visit = Visit::query()->create([
+            'customer_id' => $customer->id,
+            'user_id' => $user->id,
+            'visited_at' => now(),
+            'status' => VisitStatus::Visited,
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('visits.show', $visit))
+            ->assertOk();
+
+        $this->actingAs($user)
+            ->get(route('visits.edit', $visit))
+            ->assertOk();
+    }
+
     public function test_customer_search_finds_by_code_and_name(): void
     {
         $user = User::factory()->admin()->create();
@@ -163,6 +201,115 @@ class VisitFormAndExportTest extends TestCase
                 'visit_ids' => [$visit->id],
             ])
             ->assertOk();
+    }
+
+    public function test_export_excel_matches_template_layout(): void
+    {
+        if (! class_exists(\PhpOffice\PhpSpreadsheet\IOFactory::class)) {
+            $this->markTestSkipped('PhpSpreadsheet não instalado neste ambiente.');
+        }
+
+        $templatePath = storage_path('app/templates/MODELO_RELATORIO_VISITAS.xlsx');
+        $this->assertFileExists($templatePath);
+
+        $user = User::factory()->admin()->create(['name' => 'Promotor Teste']);
+        $customer = Customer::factory()->create([
+            'code' => '007193',
+            'trade_name' => 'Nome Muito Longo Para Cortar No Excel',
+            'city' => 'Campinas',
+            'contact_name' => 'Contato Silva',
+            'seller_name' => 'Vendedor ABC',
+        ]);
+
+        $longNotes = str_repeat('Observação longa para quebra de linha. ', 12);
+
+        $visit = Visit::query()->create([
+            'customer_id' => $customer->id,
+            'user_id' => $user->id,
+            'visited_at' => Carbon::parse('2026-12-07 10:00:00', 'America/Sao_Paulo')->utc(),
+            'status' => VisitStatus::Visited,
+            'notes' => $longNotes,
+            'exhaust_shares' => [
+                'potential' => 10,
+                'mastra' => 40.6,
+                'tuper' => null,
+            ],
+            'catalyst_shares' => ['potential' => 5, 'scapex' => 100],
+        ]);
+
+        $from = '2026-12-01';
+        $to = '2026-12-14';
+
+        $response = $this->actingAs($user)->post(route('visits.export.excel'), [
+            'from' => $from,
+            'to' => $to,
+            'visit_ids' => [$visit->id],
+        ]);
+
+        $response->assertOk();
+        $temp = tempnam(sys_get_temp_dir(), 'visit-xlsx-').'.xlsx';
+        file_put_contents($temp, $response->getContent());
+
+        $templateSheet = \PhpOffice\PhpSpreadsheet\IOFactory::load($templatePath)->getActiveSheet();
+        $exportSheet = \PhpOffice\PhpSpreadsheet\IOFactory::load($temp)->getActiveSheet();
+
+        $this->assertEqualsCanonicalizing(
+            array_keys($templateSheet->getMergeCells()),
+            array_keys($exportSheet->getMergeCells()),
+        );
+
+        $this->assertSame('Promotor Teste', $exportSheet->getCell('B2')->getValue());
+        $this->assertStringContainsString('01/12/2026', (string) $exportSheet->getCell('E2')->getValue());
+        $this->assertStringContainsString('14/12/2026', (string) $exportSheet->getCell('E2')->getValue());
+
+        $this->assertSame(1, $exportSheet->getCell('A6')->getValue());
+        $this->assertIsNumeric($exportSheet->getCell('B6')->getValue());
+        $this->assertSame(7193, $exportSheet->getCell('C6')->getValue());
+        $this->assertSame('Nome Muito Longo Par', mb_substr((string) $exportSheet->getCell('D6')->getValue(), 0, 20));
+        $this->assertSame($longNotes, $exportSheet->getCell('V6')->getValue());
+        $this->assertSame(10, $exportSheet->getCell('I6')->getValue());
+        $this->assertSame(41, $exportSheet->getCell('J6')->getValue());
+        $this->assertNull($exportSheet->getCell('K6')->getValue());
+        $this->assertSame(100, $exportSheet->getCell('T6')->getValue());
+
+        $this->assertGreaterThanOrEqual(15, $exportSheet->getRowDimension(6)->getRowHeight());
+
+        @unlink($temp);
+    }
+
+    public function test_export_excel_supports_many_visits(): void
+    {
+        if (! class_exists(\PhpOffice\PhpSpreadsheet\IOFactory::class)) {
+            $this->markTestSkipped('PhpSpreadsheet não instalado neste ambiente.');
+        }
+
+        $user = User::factory()->admin()->create();
+        $customer = Customer::factory()->create();
+
+        $ids = [];
+        for ($i = 0; $i < 100; $i++) {
+            $ids[] = Visit::query()->create([
+                'customer_id' => $customer->id,
+                'user_id' => $user->id,
+                'visited_at' => now()->subDays($i),
+                'status' => VisitStatus::Visited,
+            ])->id;
+        }
+
+        $response = $this->actingAs($user)->post(route('visits.export.excel'), [
+            'from' => now()->subDays(120)->toDateString(),
+            'to' => now()->toDateString(),
+            'visit_ids' => $ids,
+        ]);
+
+        $response->assertOk();
+        $temp = tempnam(sys_get_temp_dir(), 'visit-xlsx-bulk-').'.xlsx';
+        file_put_contents($temp, $response->getContent());
+
+        $sheet = \PhpOffice\PhpSpreadsheet\IOFactory::load($temp)->getActiveSheet();
+        $this->assertSame(105, $sheet->getHighestRow());
+
+        @unlink($temp);
     }
 
     public function test_export_excel_only_selected_ids(): void
