@@ -11,7 +11,7 @@
 <body class="min-h-screen">
     <div class="flex min-h-screen">
         <div data-sidebar-overlay class="fixed inset-0 z-30 hidden bg-slate-900/40 lg:hidden"></div>
-        <aside data-sidebar class="fixed inset-y-0 left-0 z-40 flex w-72 -translate-x-full flex-col bg-slate-950 text-slate-200 transition lg:static lg:translate-x-0">
+        <aside id="app-sidebar" data-sidebar class="fixed inset-y-0 left-0 z-40 flex w-72 -translate-x-full flex-col bg-slate-950 text-slate-200 transition duration-200 ease-out lg:static lg:translate-x-0">
             <div class="flex items-center gap-3 border-b border-white/10 px-5 py-5">
                 <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 font-semibold text-white">SC</div>
                 <div>
@@ -50,9 +50,16 @@
         </aside>
 
         <div class="flex min-w-0 flex-1 flex-col">
-            <header class="sticky top-0 z-20 flex items-center justify-between border-b border-slate-200 bg-white/90 px-4 py-3 backdrop-blur">
+            <header class="sticky top-0 z-30 flex items-center justify-between border-b border-slate-200 bg-white/90 px-4 py-3 backdrop-blur-sm">
                 <div class="flex items-center gap-3">
-                    <button type="button" data-sidebar-toggle class="rounded-lg border border-slate-200 p-2 lg:hidden">
+                    <button
+                        type="button"
+                        data-sidebar-toggle
+                        aria-controls="app-sidebar"
+                        aria-expanded="false"
+                        aria-label="Abrir menu"
+                        class="relative z-50 flex min-h-11 min-w-11 touch-manipulation cursor-pointer items-center justify-center rounded-lg border border-slate-200 p-2 lg:hidden"
+                    >
                         <span class="sr-only">Menu</span>
                         <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
                     </button>
@@ -104,6 +111,7 @@
             </main>
         </div>
     </div>
+    @include('layouts.partials.mobile-sidebar-script')
     @stack('scripts')
 </body>
 </html>
