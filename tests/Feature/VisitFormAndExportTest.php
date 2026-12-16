@@ -209,7 +209,7 @@ class VisitFormAndExportTest extends TestCase
             $this->markTestSkipped('PhpSpreadsheet não instalado neste ambiente.');
         }
 
-        $templatePath = storage_path('app/templates/MODELO_RELATORIO_VISITAS.xlsx');
+        $templatePath = resource_path('templates/MODELO_RELATORIO_VISITAS.xlsx');
         $this->assertFileExists($templatePath);
 
         $user = User::factory()->admin()->create(['name' => 'Promotor Teste']);

@@ -9,7 +9,11 @@ mkdir -p \
   storage/framework/views \
   storage/framework/testing \
   storage/logs \
+  storage/app/templates \
   bootstrap/cache
+if [ -f resources/templates/MODELO_RELATORIO_VISITAS.xlsx ]; then
+  cp -f resources/templates/MODELO_RELATORIO_VISITAS.xlsx storage/app/templates/MODELO_RELATORIO_VISITAS.xlsx 2>/dev/null || true
+fi
 chmod -R ug+rwx storage bootstrap/cache 2>/dev/null || true
 
 PORT="${PORT:-8080}"

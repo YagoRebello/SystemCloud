@@ -19,7 +19,9 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class VisitWeeklyReportExport
 {
-    public const TEMPLATE_PATH = 'app/templates/MODELO_RELATORIO_VISITAS.xlsx';
+    public const TEMPLATE_STORAGE_PATH = 'app/templates/MODELO_RELATORIO_VISITAS.xlsx';
+
+    public const TEMPLATE_RESOURCE_PATH = 'templates/MODELO_RELATORIO_VISITAS.xlsx';
 
     private const DATA_START_ROW = 6;
 
@@ -69,19 +71,24 @@ class VisitWeeklyReportExport
 
     public function templatePath(): string
     {
-        return storage_path(self::TEMPLATE_PATH);
+        $storagePath = storage_path(self::TEMPLATE_STORAGE_PATH);
+        if (is_readable($storagePath)) {
+            return $storagePath;
+        }
+
+        $resourcePath = resource_path(self::TEMPLATE_RESOURCE_PATH);
+        if (is_readable($resourcePath)) {
+            return $resourcePath;
+        }
+
+        throw new RuntimeException(
+            'Modelo MODELO_RELATORIO_VISITAS.xlsx não encontrado. Verifique o deploy da aplicação.'
+        );
     }
 
     public function loadTemplateSpreadsheet(): Spreadsheet
     {
-        $path = $this->templatePath();
-        if (! is_readable($path)) {
-            throw new RuntimeException(
-                'Modelo MODELO_RELATORIO_VISITAS.xlsx não encontrado em storage/app/templates.'
-            );
-        }
-
-        return IOFactory::load($path);
+        return IOFactory::load($this->templatePath());
     }
 
     /**
@@ -133,6 +140,10 @@ class VisitWeeklyReportExport
     private function fillVisitRow(Worksheet $sheet, int $row, int $seq, Visit $visit): void
     {
         $customer = $visit->customer;
+        if ($customer === null) {
+            throw new RuntimeException("A visita #{$visit->id} não possui cliente vinculado.");
+        }
+
         $notes = (string) ($visit->notes ?? '');
 
         $sheet->setCellValue("A{$row}", $seq);
