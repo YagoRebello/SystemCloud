@@ -265,7 +265,7 @@ class VisitFormAndExportTest extends TestCase
         $this->assertSame(1, $exportSheet->getCell('A6')->getValue());
         $this->assertIsNumeric($exportSheet->getCell('B6')->getValue());
         $this->assertSame(7193, $exportSheet->getCell('C6')->getValue());
-        $this->assertSame('Nome Muito Longo Par', mb_substr((string) $exportSheet->getCell('D6')->getValue(), 0, 20));
+        $this->assertSame(mb_substr($customer->displayName(), 0, 20), $exportSheet->getCell('D6')->getValue());
         $this->assertSame($longNotes, $exportSheet->getCell('V6')->getValue());
         $this->assertSame(10, $exportSheet->getCell('I6')->getValue());
         $this->assertSame(41, $exportSheet->getCell('J6')->getValue());
@@ -310,6 +310,31 @@ class VisitFormAndExportTest extends TestCase
         $this->assertSame(105, $sheet->getHighestRow());
 
         @unlink($temp);
+    }
+
+    public function test_export_excel_allows_selected_visit_outside_declared_date_range(): void
+    {
+        if (! class_exists(\PhpOffice\PhpSpreadsheet\IOFactory::class)) {
+            $this->markTestSkipped('PhpSpreadsheet não instalado neste ambiente.');
+        }
+
+        $user = User::factory()->admin()->create();
+        $customer = Customer::factory()->create();
+
+        $visit = Visit::query()->create([
+            'customer_id' => $customer->id,
+            'user_id' => $user->id,
+            'visited_at' => now()->subMonths(2),
+            'status' => VisitStatus::Visited,
+        ]);
+
+        $this->actingAs($user)
+            ->post(route('visits.export.excel'), [
+                'from' => now()->subDay()->toDateString(),
+                'to' => now()->addDay()->toDateString(),
+                'visit_ids' => [$visit->id],
+            ])
+            ->assertOk();
     }
 
     public function test_export_excel_only_selected_ids(): void
