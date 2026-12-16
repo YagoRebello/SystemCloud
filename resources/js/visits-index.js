@@ -33,6 +33,75 @@ function syncRowCheckboxes(root) {
     });
 }
 
+function filenameFromContentDisposition(header) {
+    if (!header) {
+        return null;
+    }
+    const match = /filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/i.exec(header);
+    if (!match) {
+        return null;
+    }
+
+    return match[1].replace(/['"]/g, '').trim();
+}
+
+async function submitExportForm(form, root) {
+    updateExportForms(root);
+    if (selectedIds.size === 0) {
+        window.alert('Selecione pelo menos uma visita para exportar.');
+
+        return;
+    }
+
+    const submitButton = form.querySelector('[type="submit"]');
+    if (submitButton) {
+        submitButton.disabled = true;
+    }
+
+    try {
+        const response = await fetch(form.action, {
+            method: form.method || 'POST',
+            body: new FormData(form),
+            credentials: 'same-origin',
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+        });
+
+        if (!response.ok) {
+            let message = 'Não foi possível gerar o relatório. Verifique as datas e as visitas selecionadas.';
+            try {
+                const payload = await response.json();
+                if (payload.message) {
+                    message = payload.message;
+                } else if (payload.errors) {
+                    message = Object.values(payload.errors).flat().join('\n');
+                }
+            } catch {
+                // resposta não é JSON
+            }
+            window.alert(message);
+
+            return;
+        }
+
+        const blob = await response.blob();
+        const filename = filenameFromContentDisposition(response.headers.get('Content-Disposition'))
+            ?? (form.dataset.exportForm === 'pdf' ? 'relatorio-visitas.pdf' : 'relatorio-visitas.xlsx');
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = filename;
+        link.rel = 'noopener';
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } finally {
+        updateExportForms(root);
+    }
+}
+
 function updateExportForms(root) {
     const count = selectedIds.size;
     const countEl = root.querySelector('[data-selection-count]');
@@ -121,6 +190,13 @@ export function mountVisitsIndex(root) {
         selectedIds.clear();
         syncRowCheckboxes(root);
         updateExportForms(root);
+    });
+
+    root.querySelectorAll('[data-export-form]').forEach((form) => {
+        form.addEventListener('submit', (event) => {
+            event.preventDefault();
+            submitExportForm(form, root);
+        });
     });
 
     root.querySelector('[data-select-all-period]')?.addEventListener('click', async () => {

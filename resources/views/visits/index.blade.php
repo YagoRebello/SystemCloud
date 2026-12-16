@@ -39,14 +39,14 @@
         </div>
         <p class="mt-3 text-xs text-slate-500" data-selection-count>Nenhuma visita selecionada para exportar.</p>
         <div class="mt-3 flex flex-wrap gap-2">
-            <form method="POST" action="{{ route('visits.export.excel') }}" data-export-form="excel" target="_blank" class="inline">
+            <form method="POST" action="{{ route('visits.export.excel') }}" data-export-form="excel" class="inline">
                 @csrf
                 <input type="hidden" name="from" data-export-form-from value="{{ $weekFrom }}">
                 <input type="hidden" name="to" data-export-form-to value="{{ $weekTo }}">
                 <div data-visit-id-inputs></div>
                 <button type="submit" disabled data-export-excel class="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50">Excel</button>
             </form>
-            <form method="POST" action="{{ route('visits.export.pdf') }}" data-export-form="pdf" target="_blank" class="inline">
+            <form method="POST" action="{{ route('visits.export.pdf') }}" data-export-form="pdf" class="inline">
                 @csrf
                 <input type="hidden" name="from" data-export-form-from value="{{ $weekFrom }}">
                 <input type="hidden" name="to" data-export-form-to value="{{ $weekTo }}">

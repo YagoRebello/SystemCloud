@@ -18,6 +18,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -265,13 +266,13 @@ class VisitController extends Controller
         $visits = Visit::query()
             ->with('customer')
             ->whereIn('id', $requestedIds)
-            ->where('visited_at', '>=', $from)
-            ->where('visited_at', '<=', $to)
             ->orderBy('visited_at')
             ->get();
 
         if ($visits->count() !== $requestedIds->count()) {
-            abort(422, 'Uma ou mais visitas selecionadas não podem ser exportadas.');
+            throw ValidationException::withMessages([
+                'visit_ids' => 'Uma ou mais visitas selecionadas são inválidas.',
+            ]);
         }
 
         return [$from, $to, $visits];
@@ -287,7 +288,9 @@ class VisitController extends Controller
         $to = Carbon::parse($data['to'], VisitReportRow::REPORT_TIMEZONE)->endOfDay();
 
         if ($from->diffInDays($to) > 31) {
-            abort(422, 'O período máximo para exportação é de 31 dias.');
+            throw ValidationException::withMessages([
+                'to' => 'O período máximo para exportação é de 31 dias.',
+            ]);
         }
 
         return [$from, $to];
