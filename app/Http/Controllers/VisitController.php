@@ -17,6 +17,7 @@ use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use RuntimeException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -223,16 +224,24 @@ class VisitController extends Controller
         return response()->json(['ids' => $ids]);
     }
 
-    public function exportExcel(Request $request): StreamedResponse
+    public function exportExcel(Request $request): StreamedResponse|JsonResponse
     {
-        [$from, $to, $visits] = $this->resolvedExportVisits($request);
+        try {
+            [$from, $to, $visits] = $this->resolvedExportVisits($request);
 
-        return $this->weeklyExport->download($request->user(), $from, $to, $visits);
+            return $this->weeklyExport->download($request->user(), $from, $to, $visits);
+        } catch (RuntimeException $exception) {
+            return $this->exportFailureResponse($request, $exception);
+        }
     }
 
-    public function exportPdf(Request $request)
+    public function exportPdf(Request $request): mixed
     {
-        [$from, $to, $visits] = $this->resolvedExportVisits($request);
+        try {
+            [$from, $to, $visits] = $this->resolvedExportVisits($request);
+        } catch (RuntimeException $exception) {
+            return $this->exportFailureResponse($request, $exception);
+        }
 
         return Pdf::loadView('visits.report-pdf', [
             'user' => $request->user(),
@@ -245,6 +254,17 @@ class VisitController extends Controller
             $from->format('Y-m-d'),
             $to->format('Y-m-d'),
         ));
+    }
+
+    private function exportFailureResponse(Request $request, RuntimeException $exception): JsonResponse
+    {
+        report($exception);
+
+        if ($request->ajax() || $request->expectsJson()) {
+            return response()->json(['message' => $exception->getMessage()], 500);
+        }
+
+        throw $exception;
     }
 
     /**
