@@ -3,16 +3,10 @@
 namespace App\Http\Requests\Finance;
 
 use App\Support\FinanceMoney;
-use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-class FinanceReimbursementReceiveRequest extends FormRequest
+class FinanceReimbursementReceiveRequest extends FinanceFormRequest
 {
-    public function authorize(): bool
-    {
-        return $this->user()?->isAdmin() ?? false;
-    }
-
     protected function prepareForValidation(): void
     {
         $this->merge([

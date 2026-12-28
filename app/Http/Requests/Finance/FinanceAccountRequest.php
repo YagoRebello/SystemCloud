@@ -4,16 +4,10 @@ namespace App\Http\Requests\Finance;
 
 use App\Enums\FinanceAccountType;
 use App\Support\FinanceMoney;
-use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-class FinanceAccountRequest extends FormRequest
+class FinanceAccountRequest extends FinanceFormRequest
 {
-    public function authorize(): bool
-    {
-        return $this->user()?->isAdmin() ?? false;
-    }
-
     protected function prepareForValidation(): void
     {
         $this->merge([
