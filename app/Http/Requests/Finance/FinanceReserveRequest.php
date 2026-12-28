@@ -3,15 +3,9 @@
 namespace App\Http\Requests\Finance;
 
 use App\Support\FinanceMoney;
-use Illuminate\Foundation\Http\FormRequest;
 
-class FinanceReserveRequest extends FormRequest
+class FinanceReserveRequest extends FinanceFormRequest
 {
-    public function authorize(): bool
-    {
-        return $this->user()?->isAdmin() ?? false;
-    }
-
     protected function prepareForValidation(): void
     {
         $this->merge([

@@ -121,6 +121,98 @@ class FinanceModuleTest extends TestCase
         $this->assertSoftDeleted($transaction);
     }
 
+    public function test_mobile_expense_without_account_explains_the_missing_account(): void
+    {
+        $this->app->setLocale('pt_BR');
+        $admin = User::factory()->admin()->create();
+        FinanceAccount::factory()->create(['user_id' => $admin->id]);
+
+        $response = $this->actingAs($admin)
+            ->from(route('finance.transactions.create'))
+            ->post(route('finance.transactions.store'), [
+                'type' => 'expense',
+                'description' => 'Motor de arranque Sandero Mastra',
+                'amount' => '650',
+                'occurred_on' => '2026-12-23',
+                'payment_method' => 'pix',
+                'account_id' => '',
+                'card_id' => '',
+                'category_id' => '',
+                'income_source' => '',
+                'installments' => '1',
+                'reimbursement_kind' => 'none',
+            ]);
+
+        $response->assertRedirect(route('finance.transactions.create'));
+        $response->assertSessionHasErrors('account_id');
+        $this->assertSame('Selecione a conta.', session('errors')->first('account_id'));
+        $this->assertDatabaseMissing('finance_transactions', [
+            'description' => 'Motor de arranque Sandero Mastra',
+        ]);
+
+        $this->actingAs($admin)
+            ->from(route('finance.transactions.create'))
+            ->followingRedirects()
+            ->post(route('finance.transactions.store'), [
+                'type' => 'expense',
+                'description' => 'Motor de arranque Sandero Mastra',
+                'amount' => '650',
+                'occurred_on' => '2026-12-23',
+                'payment_method' => 'pix',
+                'account_id' => '',
+            ])
+            ->assertOk()
+            ->assertSee('Selecione a conta.', false)
+            ->assertDontSee('validation.required', false);
+    }
+
+    public function test_mobile_expense_from_screenshot_saves_when_account_is_selected(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $account = FinanceAccount::factory()->create(['user_id' => $admin->id, 'opening_balance_cents' => 0]);
+
+        $this->actingAs($admin)->post(route('finance.transactions.store'), [
+            'type' => 'expense',
+            'description' => 'Motor de arranque Sandero Mastra',
+            'amount' => '650',
+            'occurred_on' => '2026-12-23',
+            'payment_method' => 'pix',
+            'account_id' => $account->id,
+            'card_id' => '',
+            'category_id' => '',
+            'income_source' => '',
+            'installments' => '1',
+            'reimbursement_kind' => 'none',
+        ])->assertRedirect(route('finance.transactions.index'));
+
+        $transaction = FinanceTransaction::query()->where('description', 'Motor de arranque Sandero Mastra')->first();
+        $this->assertNotNull($transaction);
+        $this->assertSame(65000, $transaction->amount_cents);
+        $this->assertSame($account->id, $transaction->account_id);
+        $this->assertSame('2026-12-23', $transaction->occurred_on->toDateString());
+    }
+
+    public function test_create_form_preselects_the_only_account_and_asks_to_create_one_when_missing(): void
+    {
+        $admin = User::factory()->admin()->create();
+
+        $this->actingAs($admin)->get(route('finance.transactions.create'))
+            ->assertOk()
+            ->assertSee('Cadastre uma conta', false)
+            ->assertSee('Nova conta', false);
+
+        $account = FinanceAccount::factory()->create([
+            'user_id' => $admin->id,
+            'name' => 'Nubank',
+        ]);
+
+        $this->actingAs($admin)->get(route('finance.transactions.create'))
+            ->assertOk()
+            ->assertSee('Nubank', false)
+            ->assertSee('value="'.$account->id.'" selected', false)
+            ->assertDontSee('Cadastre uma conta', false);
+    }
+
     public function test_invoice_uses_closing_and_due_days(): void
     {
         $admin = User::factory()->admin()->create();

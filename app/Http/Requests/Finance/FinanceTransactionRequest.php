@@ -7,16 +7,10 @@ use App\Enums\FinancePaymentMethod;
 use App\Enums\FinanceReimbursementKind;
 use App\Enums\FinanceTransactionType;
 use App\Support\FinanceMoney;
-use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-class FinanceTransactionRequest extends FormRequest
+class FinanceTransactionRequest extends FinanceFormRequest
 {
-    public function authorize(): bool
-    {
-        return $this->user()?->isAdmin() ?? false;
-    }
-
     protected function prepareForValidation(): void
     {
         $this->merge([
@@ -54,5 +48,17 @@ class FinanceTransactionRequest extends FormRequest
             'reimbursement_expected_on' => ['nullable', 'date'],
             'reimbursement_notes' => ['nullable', 'string', 'max:2000'],
         ];
+    }
+
+    public function messages(): array
+    {
+        return array_merge(parent::messages(), [
+            'account_id.required' => 'Selecione a conta.',
+            'card_id.required' => 'Selecione o cartão.',
+            'amount_cents.required' => 'Informe o valor.',
+            'amount_cents.min' => 'Informe um valor maior que zero.',
+            'description.required' => 'Informe a descrição.',
+            'occurred_on.required' => 'Informe a data.',
+        ]);
     }
 }

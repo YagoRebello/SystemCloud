@@ -5,6 +5,18 @@
 @section('content')
     @include('finance.partials.nav')
 
+    @php
+        $selectedAccountId = old('account_id', $recurrence?->account_id ?? ($accounts->count() === 1 ? $accounts->first()->id : null));
+        $selectedCardId = old('card_id', $recurrence?->card_id ?? ($cards->count() === 1 ? $cards->first()->id : null));
+    @endphp
+
+    @if ($accounts->isEmpty())
+        <div class="mb-4 max-w-2xl rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            Cadastre uma conta para lançar recorrências em PIX, débito, dinheiro, boleto ou transferência.
+            <a href="{{ route('finance.accounts.create') }}" class="font-medium underline">Nova conta</a>
+        </div>
+    @endif
+
     <form method="POST" action="{{ $recurrence ? route('finance.recurrences.update', $recurrence) : route('finance.recurrences.store') }}" class="max-w-2xl space-y-4 rounded-2xl border border-slate-200 bg-white p-6">
         @csrf
         @if ($recurrence)
@@ -46,18 +58,20 @@
             <select name="account_id" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
                 <option value="">Selecione</option>
                 @foreach ($accounts as $account)
-                    <option value="{{ $account->id }}" @selected((string) old('account_id', $recurrence?->account_id) === (string) $account->id)>{{ $account->name }}</option>
+                    <option value="{{ $account->id }}" @selected((string) $selectedAccountId === (string) $account->id)>{{ $account->name }}</option>
                 @endforeach
             </select>
+            @error('account_id')<p class="mt-1 text-xs text-rose-700">{{ $message }}</p>@enderror
         </div>
         <div>
             <label class="mb-1 block text-sm font-medium">Cartão</label>
             <select name="card_id" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
                 <option value="">Selecione</option>
                 @foreach ($cards as $card)
-                    <option value="{{ $card->id }}" @selected((string) old('card_id', $recurrence?->card_id) === (string) $card->id)>{{ $card->name }}</option>
+                    <option value="{{ $card->id }}" @selected((string) $selectedCardId === (string) $card->id)>{{ $card->name }}</option>
                 @endforeach
             </select>
+            @error('card_id')<p class="mt-1 text-xs text-rose-700">{{ $message }}</p>@enderror
         </div>
         <div>
             <label class="mb-1 block text-sm font-medium">Categoria</label>
@@ -94,4 +108,6 @@
         </label>
         <button class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white">Salvar</button>
     </form>
+
+    @include('finance.partials.payment-required-script')
 @endsection

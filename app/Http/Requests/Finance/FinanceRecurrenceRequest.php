@@ -7,16 +7,10 @@ use App\Enums\FinancePaymentMethod;
 use App\Enums\FinanceRecurrenceFrequency;
 use App\Enums\FinanceRecurrenceKind;
 use App\Support\FinanceMoney;
-use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-class FinanceRecurrenceRequest extends FormRequest
+class FinanceRecurrenceRequest extends FinanceFormRequest
 {
-    public function authorize(): bool
-    {
-        return $this->user()?->isAdmin() ?? false;
-    }
-
     protected function prepareForValidation(): void
     {
         $this->merge([
@@ -52,5 +46,16 @@ class FinanceRecurrenceRequest extends FormRequest
             'ends_on' => ['nullable', 'date', 'after_or_equal:starts_on'],
             'is_active' => ['required', 'boolean'],
         ];
+    }
+
+    public function messages(): array
+    {
+        return array_merge(parent::messages(), [
+            'account_id.required' => 'Selecione a conta.',
+            'card_id.required' => 'Selecione o cartão.',
+            'amount_cents.required' => 'Informe o valor.',
+            'amount_cents.min' => 'Informe um valor maior que zero.',
+            'name.required' => 'Informe o nome.',
+        ]);
     }
 }
